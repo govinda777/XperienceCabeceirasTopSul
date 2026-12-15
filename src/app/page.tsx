@@ -13,6 +13,7 @@ import {
   Star,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
+import { Logo } from '@/components/Logo';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
 import { buildWhatsAppUrl } from '@/lib/utils';
 import { fetchSiteSettings } from '@/lib/sanity';
@@ -334,8 +335,8 @@ export default async function HomePage() {
       <footer className="border-t border-areia-borda bg-grafite-noturno py-10 text-areia-linho">
         <div className="mx-auto flex max-w-6xl flex-col justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6">
           <div>
-            <p className="font-serif text-lg font-semibold">Cabeceiras Top Sul Ltda.</p>
-            <p className="mt-1 text-xs text-areia-suave/75">
+            <Logo variant="dark" />
+            <p className="mt-3 text-xs text-areia-suave/75">
               {settings.companyFooter}
             </p>
           </div>
