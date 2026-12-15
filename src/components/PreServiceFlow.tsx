@@ -63,6 +63,35 @@ export function PreServiceFlow() {
   const [neighborhood, setNeighborhood] = useState('');
   const [zone, setZone] = useState('Zona Sul');
   const [customerName, setCustomerName] = useState('');
+  const [leadSaved, setLeadSaved] = useState(false);
+
+  async function handleCaptureLead() {
+    try {
+      const profileMap: Record<ProfileOption, 'reforma_completa' | 'renovacao_rapida' | 'arquiteto_designer'> = {
+        'Mudança ou Reforma Completa': 'reforma_completa',
+        'Renovação Rápida da Cama': 'renovacao_rapida',
+        'Arquiteto ou Designer': 'arquiteto_designer',
+      };
+      await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: customerName || 'Visitante do Site',
+          profile: profileMap[profile],
+          productSummary: `${materialLine}${wantCurtainCombo ? ' + Combo Quarto Pronto' : ''}`,
+          bedSize: `${bedSize}${wallWidth ? ` · Parede ${wallWidth} cm` : ''}`,
+          fabricChoice: `${fabric} — ${color}`,
+          hasOutlets: hasOutlets === 'Sim',
+          neighborhood: neighborhood || 'A informar',
+          regionZone: zone,
+          notes: wantSampleKit ? 'Solicitou Kit de Amostras Físicas' : undefined,
+        }),
+      });
+      setLeadSaved(true);
+    } catch {
+      // Não bloqueia o redirecionamento para o WhatsApp
+    }
+  }
 
   const summaryText = [
     'Olá, equipe Cabeceiras Top Sul! Fiz meu pré-atendimento pelo site:',
@@ -373,10 +402,11 @@ export function PreServiceFlow() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={handleCaptureLead}
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-esmeralda px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
             >
               <MessageCircle className="h-4 w-4" />
-              Enviar Pré-Orçamento no WhatsApp
+              <span>{leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}</span>
             </a>
           </div>
         </div>

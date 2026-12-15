@@ -1,3 +1,7 @@
+export type RecordType = 'lead' | 'order';
+
+export type PaymentStatus = 'pending' | 'partial' | 'paid' | 'refunded';
+
 export type KanbanStage =
   | 'prospeccao'
   | 'orcamento_aprovado'
@@ -23,6 +27,9 @@ export type SchedulePeriod = 'manha' | 'tarde' | 'noite';
 
 export interface KanbanOrder {
   _id: string;
+  customerId?: string;
+  recordType: RecordType;
+  paymentStatus: PaymentStatus;
   customerName: string;
   phone: string;
   profile: 'reforma_completa' | 'renovacao_rapida' | 'arquiteto_designer';
@@ -38,6 +45,20 @@ export interface KanbanOrder {
   scheduledPeriod?: SchedulePeriod;
   notes?: string;
 }
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
+  pending: 'Aguardando sinal',
+  partial: 'Sinal pago',
+  paid: 'Quitado',
+  refunded: 'Estornado',
+};
+
+export const CUSTOMER_VISIBLE_STAGES: KanbanStage[] = [
+  'orcamento_aprovado',
+  'fabricacao',
+  'logistica_instalacao',
+  'concluido',
+];
 
 export const KANBAN_STAGES: { id: KanbanStage; label: string; description: string }[] = [
   {

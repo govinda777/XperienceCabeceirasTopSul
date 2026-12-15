@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
   ChevronRight,
+  CreditCard,
   Fuel,
   MapPin,
   Plus,
@@ -13,9 +14,11 @@ import {
 import {
   FABRICATION_SUBSTAGES,
   KANBAN_STAGES,
+  PAYMENT_STATUS_LABELS,
   type FabricationSubstage,
   type KanbanOrder,
   type KanbanStage,
+  type PaymentStatus,
   type RegionZone,
   type SchedulePeriod,
 } from '@/types/order';
@@ -51,13 +54,40 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
   const [newNeighborhood, setNewNeighborhood] = useState('');
   const [newZone, setNewZone] = useState<RegionZone>('Zona Sul');
 
+  useEffect(() => {
+    fetch('/api/orders?role=team')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data?.orders)) {
+          setOrders(data.orders);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  async function persistPatch(id: string, patch: Partial<KanbanOrder>) {
+    try {
+      await fetch('/api/orders', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, patch }),
+      });
+    } catch {
+      // Mantém estado otimista
+    }
+  }
+
   function moveStage(orderId: string, nextStage: KanbanStage) {
+    const patch: Partial<KanbanOrder> = {
+      stage: nextStage,
+      ...(nextStage === 'orcamento_aprovado' ? { recordType: 'order' } : {}),
+    };
     setOrders((prev) =>
       prev.map((order) => {
         if (order._id !== orderId) return order;
         return {
           ...order,
-          stage: nextStage,
+          ...patch,
           fabricationSubstage:
             nextStage === 'fabricacao' && !order.fabricationSubstage
               ? 'corte_marcenaria'
@@ -65,6 +95,7 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
         };
       })
     );
+    void persistPatch(orderId, patch);
   }
 
   function updateSubstage(orderId: string, substage: FabricationSubstage) {
@@ -73,6 +104,16 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
         order._id === orderId ? { ...order, fabricationSubstage: substage } : order
       )
     );
+    void persistPatch(orderId, { fabricationSubstage: substage });
+  }
+
+  function updatePaymentStatus(orderId: string, paymentStatus: PaymentStatus) {
+    setOrders((prev) =>
+      prev.map((order) =>
+        order._id === orderId ? { ...order, paymentStatus } : order
+      )
+    );
+    void persistPatch(orderId, { paymentStatus });
   }
 
   function updateSchedule(
@@ -85,18 +126,17 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
         order._id === orderId ? { ...order, [field]: value } : order
       )
     );
+    void persistPatch(orderId, { [field]: value });
   }
 
-  function handleAddOrder(e: React.FormEvent) {
+  async function handleAddOrder(e: React.FormEvent) {
     e.preventDefault();
     if (!newName.trim() || !newProduct.trim()) return;
 
-    const created: KanbanOrder = {
-      _id: `ord-${Date.now()}`,
+    const payload = {
       customerName: newName.trim(),
       phone: newPhone.trim() || '(11) 90000-0000',
-      profile: 'reforma_completa',
-      stage: 'prospeccao',
+      profile: 'reforma_completa' as const,
       productSummary: newProduct.trim(),
       bedSize: 'Queen (158 cm)',
       fabricChoice: 'Linho Areia',
@@ -105,7 +145,27 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
       regionZone: newZone,
     };
 
-    setOrders((prev) => [created, ...prev]);
+    try {
+      const res = await fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data?.lead) {
+        setOrders((prev) => [data.lead, ...prev]);
+      }
+    } catch {
+      const fallback: KanbanOrder = {
+        _id: `ord-${Date.now()}`,
+        recordType: 'lead',
+        paymentStatus: 'pending',
+        ...payload,
+        stage: 'prospeccao',
+      };
+      setOrders((prev) => [fallback, ...prev]);
+    }
+
     setNewName('');
     setNewPhone('');
     setNewProduct('');
@@ -263,8 +323,15 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
                       <div className="font-semibold text-grafite-noturno text-sm">
                         {order.customerName}
                       </div>
-                      <span className="rounded-full bg-areia-linho px-2 py-0.5 text-[10px] font-medium text-madeira">
-                        {order.regionZone}
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[10px] font-semibold',
+                          order.recordType === 'lead'
+                            ? 'bg-madeira-claro text-madeira'
+                            : 'bg-esmeralda-claro text-esmeralda'
+                        )}
+                      >
+                        {order.recordType === 'lead' ? 'Lead CRM' : 'Pedido'}
                       </span>
                     </div>
 
@@ -276,8 +343,28 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
                     </p>
                     <p className="mt-1 flex items-center gap-1 text-[11px] text-grafite-suave">
                       <MapPin className="h-3 w-3 text-madeira" />
-                      {order.neighborhood} · {order.hasOutlets ? 'Com tomadas' : 'Sem tomadas'}
+                      {order.neighborhood} ({order.regionZone})
                     </p>
+
+                    <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-areia-borda pt-2">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-grafite-suave">
+                        <CreditCard className="h-3 w-3 text-madeira" />
+                        Pagamento
+                      </span>
+                      <select
+                        value={order.paymentStatus}
+                        onChange={(e) =>
+                          updatePaymentStatus(order._id, e.target.value as PaymentStatus)
+                        }
+                        className="rounded-md border border-areia-borda bg-areia-linho/60 px-1.5 py-0.5 text-[10px] font-medium"
+                      >
+                        {Object.entries(PAYMENT_STATUS_LABELS).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
                     {order.stage === 'fabricacao' && (
                       <div className="mt-2.5 border-t border-areia-borda pt-2">
@@ -335,7 +422,11 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
                         onClick={() => moveStage(order._id, nextStage)}
                         className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-areia-borda bg-areia-linho py-1.5 text-[11px] font-semibold text-grafite-noturno transition hover:bg-esmeralda hover:text-white"
                       >
-                        <span>Avançar etapa</span>
+                        <span>
+                          {order.stage === 'prospeccao'
+                            ? 'Converter Lead em Pedido'
+                            : 'Avançar etapa'}
+                        </span>
                         <ChevronRight className="h-3.5 w-3.5" />
                       </button>
                     )}

@@ -76,6 +76,7 @@ function resolveWriteToken() {
 }
 
 const IMAGE_FILES = [
+  'hero-cabeceira-led-geometrica.jpg',
   'cabeceira-led-madeira.jpg',
   'detalhe-tomada-bege.jpg',
   'cabeceira-frisos-dourados.jpg',
@@ -183,13 +184,13 @@ async function main() {
       'cabeceiras top sul',
     ],
     canonicalUrl: 'https://www.cabeceirastopsul.com.br',
-    ogImage: makeImageRef(assetMap['cabeceira-led-madeira.jpg']),
+    ogImage: makeImageRef(assetMap['hero-cabeceira-led-geometrica.jpg']),
     heroBadge: '90% de indicação e elogios · Fabricação e instalação própria em SP',
     heroHeadline: 'Conforto sob medida para transformar seu quarto em um refúgio.',
     heroSubheadline:
       'Unimos o cuidado artesanal da nossa família à agilidade digital: faça seu pré-orçamento guiado em 1 minuto, escolha tecidos sem sair de casa e receba tudo instalado com prazo transparente.',
-    heroImage: makeImageRef(assetMap['cabeceira-led-madeira.jpg']),
-    heroCaption: 'Cabeceira + Cortina + Recorte exato de interruptores',
+    heroImage: makeImageRef(assetMap['hero-cabeceira-led-geometrica.jpg']),
+    heroCaption: 'Cabeceira Modular Geométrica com LED Embutido & Cortina',
     galleryProjects: [
       {
         _key: 'proj-1',
@@ -199,9 +200,9 @@ async function main() {
       },
       {
         _key: 'proj-2',
-        title: 'Painel Alto com Frisos Dourados',
+        title: 'Modular Geométrica Cinza-Linho com Arandelas',
         tag: 'Design Exclusivo',
-        image: makeImageRef(assetMap['cabeceira-frisos-dourados.jpg']),
+        image: makeImageRef(assetMap['cabeceira-geometrica-cinza.jpg']),
       },
       {
         _key: 'proj-3',

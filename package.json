@@ -12,9 +12,13 @@
     "sanity:provision": "node scripts/sanity/provision-sanity.mjs",
     "sanity:seed:dry": "node scripts/sanity/seed-sanity.mjs --dataset=staging --dry-run",
     "sanity:seed:staging": "node scripts/sanity/seed-sanity.mjs --dataset=staging",
-    "sanity:seed:prod": "node scripts/sanity/seed-sanity.mjs --dataset=production --confirm-production"
+    "sanity:seed:prod": "node scripts/sanity/seed-sanity.mjs --dataset=production --confirm-production",
+    "db:migrate:dry": "node scripts/db/migrate-neon.mjs --dry-run",
+    "db:migrate": "node scripts/db/migrate-neon.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@sanity/image-url": "^1.2.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
@@ -28,6 +32,7 @@
     "thirdweb": "^5.122.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^20.19.41",
     "@types/react": "^18.3.18",
     "@types/react-dom": "^18.3.5",

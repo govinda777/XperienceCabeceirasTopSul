@@ -58,13 +58,13 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     'cabeceiras top sul',
   ],
   canonicalUrl: 'https://www.cabeceirastopsul.com.br',
-  ogImageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
+  ogImageUrl: '/images/galeria/hero-cabeceira-led-geometrica.jpg',
   heroBadge: '90% de indicação e elogios · Fabricação e instalação própria em SP',
   heroHeadline: 'Conforto sob medida para transformar seu quarto em um refúgio.',
   heroSubheadline:
     'Unimos o cuidado artesanal da nossa família à agilidade digital: faça seu pré-orçamento guiado em 1 minuto, escolha tecidos sem sair de casa e receba tudo instalado com prazo transparente.',
-  heroImageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
-  heroCaption: 'Cabeceira + Cortina + Recorte exato de interruptores',
+  heroImageUrl: '/images/galeria/hero-cabeceira-led-geometrica.jpg',
+  heroCaption: 'Cabeceira Modular Geométrica com LED Embutido & Cortina',
   galleryProjects: [
     {
       imageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
@@ -72,8 +72,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
       tag: 'Sob Medida + Cortina',
     },
     {
-      imageUrl: '/images/galeria/cabeceira-frisos-dourados.jpg',
-      title: 'Painel Alto com Frisos Dourados',
+      imageUrl: '/images/galeria/cabeceira-geometrica-cinza.jpg',
+      title: 'Modular Geométrica Cinza-Linho com Arandelas',
       tag: 'Design Exclusivo',
     },
     {
@@ -221,6 +221,8 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
 export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   {
     _id: 'ord-001',
+    recordType: 'lead',
+    paymentStatus: 'pending',
     customerName: 'Mariana Ribeiro',
     phone: '(11) 99123-4567',
     profile: 'reforma_completa',
@@ -235,6 +237,9 @@ export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   },
   {
     _id: 'ord-002',
+    customerId: 'demo-customer-1',
+    recordType: 'order',
+    paymentStatus: 'partial',
     customerName: 'Carlos Eduardo Lima',
     phone: '(11) 98456-7890',
     profile: 'renovacao_rapida',
@@ -249,6 +254,9 @@ export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   },
   {
     _id: 'ord-003',
+    customerId: 'demo-customer-1',
+    recordType: 'order',
+    paymentStatus: 'partial',
     customerName: 'Fernanda & Lucas',
     phone: '(11) 97234-1122',
     profile: 'reforma_completa',
@@ -264,6 +272,9 @@ export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   },
   {
     _id: 'ord-004',
+    customerId: 'demo-customer-2',
+    recordType: 'order',
+    paymentStatus: 'paid',
     customerName: 'Studio Arq. Beatriz',
     phone: '(11) 96333-8899',
     profile: 'arquiteto_designer',
@@ -280,6 +291,9 @@ export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   },
   {
     _id: 'ord-005',
+    customerId: 'demo-customer-2',
+    recordType: 'order',
+    paymentStatus: 'paid',
     customerName: 'Rafael Mendes',
     phone: '(11) 95511-2233',
     profile: 'renovacao_rapida',
