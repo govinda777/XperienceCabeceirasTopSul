@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { fetchSiteSettings } from '@/lib/sanity';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -13,11 +14,27 @@ const playfair = Playfair_Display({
   variable: '--font-playfair',
 });
 
-export const metadata: Metadata = {
-  title: 'Cabeceiras Top Sul | Sob Medida Inteligente em São Paulo',
-  description:
-    'Cabeceiras estofadas, cortinas sob medida e Combo Quarto Pronto com pré-orçamento guiado em 1 minuto, entrega e instalação própria em São Paulo.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await fetchSiteSettings();
+
+  return {
+    title: settings.seoTitle,
+    description: settings.seoDescription,
+    keywords: settings.seoKeywords,
+    alternates: {
+      canonical: settings.canonicalUrl,
+    },
+    openGraph: {
+      title: settings.seoTitle,
+      description: settings.seoDescription,
+      url: settings.canonicalUrl,
+      siteName: 'Cabeceiras Top Sul',
+      locale: 'pt_BR',
+      type: 'website',
+      images: settings.ogImageUrl ? [{ url: settings.ogImageUrl }] : [],
+    },
+  };
+}
 
 export default function RootLayout({
   children,

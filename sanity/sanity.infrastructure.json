@@ -1,0 +1,63 @@
+{
+  "projectId": "",
+  "projectName": "XperienceCabeceirasTopSul",
+  "organizationId": "oYzYKdub0",
+  "apiVersion": "2026-12-01",
+  "datasets": [
+    {
+      "name": "production",
+      "aclMode": "public",
+      "environment": "production"
+    },
+    {
+      "name": "staging",
+      "aclMode": "public",
+      "environment": "preview"
+    }
+  ],
+  "corsOrigins": [
+    {
+      "origin": "http://localhost:3000",
+      "allowCredentials": true,
+      "purpose": "Next.js local development & embedded Studio"
+    },
+    {
+      "origin": "http://localhost:3333",
+      "allowCredentials": true,
+      "purpose": "Standalone Sanity Studio local development"
+    },
+    {
+      "origin": "https://cabeceirastopsul.com.br",
+      "allowCredentials": true,
+      "purpose": "Production root domain"
+    },
+    {
+      "origin": "https://www.cabeceirastopsul.com.br",
+      "allowCredentials": true,
+      "purpose": "Production www domain"
+    },
+    {
+      "origin": "https://xperience-cabeceiras-top-sul-*.vercel.app",
+      "allowCredentials": true,
+      "purpose": "Vercel Preview Deployments"
+    }
+  ],
+  "webhooks": [
+    {
+      "name": "topsul-production-revalidate",
+      "dataset": "production",
+      "url": "https://www.cabeceirastopsul.com.br/api/revalidate/sanity",
+      "httpMethod": "POST",
+      "on": ["create", "update", "delete"],
+      "filter": "_type in [\"siteSettings\", \"product\", \"order\"]",
+      "projection": "{_type, _id}"
+    }
+  ],
+  "authPolicy": {
+    "staticApiTokens": "none",
+    "runtimeReads": "public-dataset-no-token",
+    "studioAccess": "interactive-oauth-via-cors",
+    "cliProvisionAndSeed": "npx-sanity-login-oauth-session",
+    "notes": "Zero static API tokens by default. Provision and seed use OAuth CLI session (~/.config/sanity/config.json)."
+  }
+}

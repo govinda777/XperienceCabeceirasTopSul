@@ -14,6 +14,7 @@
 | Recurso | Descrição | Link / Arquivo |
 | :--- | :--- | :--- |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
+| **Guia de Setup (Open Source)** | Passo a passo de Sanity (IaC + Seed), thirdweb e Vercel | [docs/SETUP.md](docs/SETUP.md) |
 | **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |
 | **NotebookLM** | Base estratégica, dados da empresa e diretrizes do projeto | [Abrir Notebook da Top Sul Cabeceiras](https://notebook.google.com/notebook/7fbdff41-16e4-4b4c-9640-b6973bde4ce7) |
 

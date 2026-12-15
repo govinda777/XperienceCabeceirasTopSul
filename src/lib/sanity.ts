@@ -1,4 +1,5 @@
 import { createClient } from 'next-sanity';
+import imageUrlBuilder from '@sanity/image-url';
 import { apiVersion, dataset, projectId } from '../../sanity/env';
 import type { KanbanOrder } from '@/types/order';
 
@@ -10,6 +11,212 @@ export const sanityClient = createClient({
   apiVersion,
   useCdn: false,
 });
+
+const builder = imageUrlBuilder(sanityClient);
+
+export function urlForImage(source: unknown): string | null {
+  if (!source || !isSanityConfigured) return null;
+  try {
+    return builder.image(source as Parameters<typeof builder.image>[0]).auto('format').quality(85).url();
+  } catch {
+    return null;
+  }
+}
+
+export interface SiteSettingsData {
+  seoTitle: string;
+  seoDescription: string;
+  seoKeywords: string[];
+  canonicalUrl: string;
+  ogImageUrl: string;
+  heroBadge: string;
+  heroHeadline: string;
+  heroSubheadline: string;
+  heroImageUrl: string;
+  heroCaption: string;
+  galleryProjects: { title: string; tag: string; imageUrl: string }[];
+  combos: {
+    badge: string;
+    title: string;
+    subtitle: string;
+    description: string;
+    highlights: string[];
+    imageUrl: string;
+  }[];
+  whatsappNumber: string;
+  companyFooter: string;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
+  seoTitle: 'Cabeceiras Top Sul | Sob Medida Inteligente em São Paulo',
+  seoDescription:
+    'Cabeceiras estofadas, cortinas sob medida e Combo Quarto Pronto com pré-orçamento guiado em 1 minuto, entrega e instalação própria em São Paulo.',
+  seoKeywords: [
+    'cabeceira estofada sob medida são paulo',
+    'cabeceira com cortina combo',
+    'cabeceira parede inteira com recorte tomada',
+    'cabeceiras top sul',
+  ],
+  canonicalUrl: 'https://www.cabeceirastopsul.com.br',
+  ogImageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
+  heroBadge: '90% de indicação e elogios · Fabricação e instalação própria em SP',
+  heroHeadline: 'Conforto sob medida para transformar seu quarto em um refúgio.',
+  heroSubheadline:
+    'Unimos o cuidado artesanal da nossa família à agilidade digital: faça seu pré-orçamento guiado em 1 minuto, escolha tecidos sem sair de casa e receba tudo instalado com prazo transparente.',
+  heroImageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
+  heroCaption: 'Cabeceira + Cortina + Recorte exato de interruptores',
+  galleryProjects: [
+    {
+      imageUrl: '/images/galeria/cabeceira-led-madeira.jpg',
+      title: 'Parede Inteira + LED & Painel Amadeirado',
+      tag: 'Sob Medida + Cortina',
+    },
+    {
+      imageUrl: '/images/galeria/cabeceira-frisos-dourados.jpg',
+      title: 'Painel Alto com Frisos Dourados',
+      tag: 'Design Exclusivo',
+    },
+    {
+      imageUrl: '/images/galeria/detalhe-arandela-tomada.jpg',
+      title: 'Recorte Embutido para Tomadas & Arandela',
+      tag: 'Acabamento Milimétrico',
+    },
+    {
+      imageUrl: '/images/galeria/cabeceira-ripada-offwhite.jpg',
+      title: 'Ripada Vertical Off-White',
+      tag: 'Parede Inteira',
+    },
+    {
+      imageUrl: '/images/galeria/detalhe-tomada-bege.jpg',
+      title: 'Detalhe de Costura & Interruptor Embutido',
+      tag: 'Zero Retrabalho',
+    },
+    {
+      imageUrl: '/images/galeria/cabeceira-modular-rosa.jpg',
+      title: 'Modular Juvenil com LED & Tomada Embutida',
+      tag: 'Personalizado',
+    },
+  ],
+  combos: [
+    {
+      badge: 'Mais Pedido',
+      title: 'Combo Quarto Pronto',
+      subtitle: 'Cabeceira Sob Medida + Base Box + Cortina',
+      imageUrl: '/images/galeria/combo-quarto-pronto.jpg',
+      description:
+        'Harmonia visual completa em um único atendimento e instalação em visita única. Opção de entrega em etapas.',
+      highlights: ['Recortes de tomadas incluídos', 'Instalação própria em SP', 'Prazo transparente'],
+    },
+    {
+      badge: 'Ágil & Prático',
+      title: 'Linha Express & Instale Você Mesmo',
+      subtitle: 'Modular Ripada nos tecidos campeões',
+      imageUrl: '/images/galeria/cabeceira-ripada-bege.jpg',
+      description:
+        'Produção enxuta com prazo reduzido e opção autoinstalável guiada por vídeo para você renovar seu quarto sem espera.',
+      highlights: ['Tamanhos Solteiro a King', 'Instalação simplificada', 'Qualidade artesanal Top Sul'],
+    },
+    {
+      badge: 'Sob Projeto',
+      title: 'Painéis Geométricos & Revitalização',
+      subtitle: 'Recortes embutidos, LED e reforma de estofados',
+      imageUrl: '/images/galeria/cabeceira-geometrica-cinza.jpg',
+      description:
+        'Projetos exclusivos até o teto, frisos metálicos, iluminação indireta ou revitalização completa do seu estofado atual.',
+      highlights: ['Acabamento milimétrico', 'Garantia e pós-venda', 'Suporte de conservação'],
+    },
+  ],
+  whatsappNumber: '5511982038927',
+  companyFooter: 'CNPJ 49.038.517/0001-69 · São Paulo, SP · WhatsApp (11) 98203-8927',
+};
+
+export async function fetchSiteSettings(): Promise<SiteSettingsData> {
+  if (!isSanityConfigured) {
+    return DEFAULT_SITE_SETTINGS;
+  }
+
+  try {
+    const query = `*[_type == "siteSettings" && _id == "siteSettings"][0]{
+      seoTitle,
+      seoDescription,
+      seoKeywords,
+      canonicalUrl,
+      ogImage,
+      heroBadge,
+      heroHeadline,
+      heroSubheadline,
+      heroImage,
+      heroCaption,
+      galleryProjects[]{ title, tag, image },
+      combos[]{ badge, title, subtitle, description, highlights, image },
+      whatsappNumber,
+      companyFooter
+    }`;
+    const doc = await sanityClient.fetch<Record<string, unknown> | null>(query);
+    if (!doc) return DEFAULT_SITE_SETTINGS;
+
+    const rawGallery = Array.isArray(doc.galleryProjects) ? doc.galleryProjects : [];
+    const rawCombos = Array.isArray(doc.combos) ? doc.combos : [];
+
+    return {
+      seoTitle: (doc.seoTitle as string) || DEFAULT_SITE_SETTINGS.seoTitle,
+      seoDescription: (doc.seoDescription as string) || DEFAULT_SITE_SETTINGS.seoDescription,
+      seoKeywords: Array.isArray(doc.seoKeywords)
+        ? (doc.seoKeywords as string[])
+        : DEFAULT_SITE_SETTINGS.seoKeywords,
+      canonicalUrl: (doc.canonicalUrl as string) || DEFAULT_SITE_SETTINGS.canonicalUrl,
+      ogImageUrl: urlForImage(doc.ogImage) || DEFAULT_SITE_SETTINGS.ogImageUrl,
+      heroBadge: (doc.heroBadge as string) || DEFAULT_SITE_SETTINGS.heroBadge,
+      heroHeadline: (doc.heroHeadline as string) || DEFAULT_SITE_SETTINGS.heroHeadline,
+      heroSubheadline: (doc.heroSubheadline as string) || DEFAULT_SITE_SETTINGS.heroSubheadline,
+      heroImageUrl: urlForImage(doc.heroImage) || DEFAULT_SITE_SETTINGS.heroImageUrl,
+      heroCaption: (doc.heroCaption as string) || DEFAULT_SITE_SETTINGS.heroCaption,
+      galleryProjects:
+        rawGallery.length > 0
+          ? rawGallery.map((g: { title?: string; tag?: string; image?: unknown }, i: number) => ({
+              title: g.title || DEFAULT_SITE_SETTINGS.galleryProjects[i]?.title || 'Projeto',
+              tag: g.tag || DEFAULT_SITE_SETTINGS.galleryProjects[i]?.tag || 'Sob Medida',
+              imageUrl:
+                urlForImage(g.image) ||
+                DEFAULT_SITE_SETTINGS.galleryProjects[i]?.imageUrl ||
+                '/images/galeria/cabeceira-led-madeira.jpg',
+            }))
+          : DEFAULT_SITE_SETTINGS.galleryProjects,
+      combos:
+        rawCombos.length > 0
+          ? rawCombos.map(
+              (
+                c: {
+                  badge?: string;
+                  title?: string;
+                  subtitle?: string;
+                  description?: string;
+                  highlights?: string[];
+                  image?: unknown;
+                },
+                i: number
+              ) => ({
+                badge: c.badge || DEFAULT_SITE_SETTINGS.combos[i]?.badge || 'Destaque',
+                title: c.title || DEFAULT_SITE_SETTINGS.combos[i]?.title || 'Combo',
+                subtitle: c.subtitle || DEFAULT_SITE_SETTINGS.combos[i]?.subtitle || '',
+                description: c.description || DEFAULT_SITE_SETTINGS.combos[i]?.description || '',
+                highlights: Array.isArray(c.highlights)
+                  ? c.highlights
+                  : DEFAULT_SITE_SETTINGS.combos[i]?.highlights || [],
+                imageUrl:
+                  urlForImage(c.image) ||
+                  DEFAULT_SITE_SETTINGS.combos[i]?.imageUrl ||
+                  '/images/galeria/combo-quarto-pronto.jpg',
+              })
+            )
+          : DEFAULT_SITE_SETTINGS.combos,
+      whatsappNumber: (doc.whatsappNumber as string) || DEFAULT_SITE_SETTINGS.whatsappNumber,
+      companyFooter: (doc.companyFooter as string) || DEFAULT_SITE_SETTINGS.companyFooter,
+    };
+  } catch {
+    return DEFAULT_SITE_SETTINGS;
+  }
+}
 
 export const INITIAL_DEMO_ORDERS: KanbanOrder[] = [
   {

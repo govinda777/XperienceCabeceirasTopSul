@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Image from 'next/image';
 import {
   ArrowRight,
   Award,
@@ -15,33 +15,7 @@ import {
 import { Header } from '@/components/Header';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
 import { buildWhatsAppUrl } from '@/lib/utils';
-
-const COMBOS = [
-  {
-    badge: 'Mais Pedido',
-    title: 'Combo Quarto Pronto',
-    subtitle: 'Cabeceira Sob Medida + Cortina Wave/Linho',
-    description:
-      'Harmonia visual completa em um único atendimento e instalação em visita única. Opção de entrega em etapas.',
-    highlights: ['Recortes de tomadas incluídos', 'Instalação própria em SP', 'Prazo transparente'],
-  },
-  {
-    badge: 'Ágil & Prático',
-    title: 'Linha Express & Instale Você Mesmo',
-    subtitle: 'Modular Slim nos tecidos campeões',
-    description:
-      'Produção enxuta com prazo reduzido e opção autoinstalável guiada por vídeo para você renovar seu quarto sem espera.',
-    highlights: ['Tamanhos Solteiro a King', 'Instalação simplificada', 'Qualidade artesanal Top Sul'],
-  },
-  {
-    badge: 'Sustentável',
-    title: 'Check-up & Revitalização',
-    subtitle: 'Troca de tecido, higienização e trilhos',
-    description:
-      'Renove sua cabeceira ou estofado atual com novos tecidos e acabamento impecável sem precisar trocar toda a estrutura.',
-    highlights: ['Economia inteligente', 'Garantia e pós-venda', 'Suporte de conservação'],
-  },
-];
+import { fetchSiteSettings } from '@/lib/sanity';
 
 const REVIEWS = [
   {
@@ -58,7 +32,8 @@ const REVIEWS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const settings = await fetchSiteSettings();
   const whatsappDirect = buildWhatsAppUrl(
     'Olá! Gostaria de falar com um especialista da Cabeceiras Top Sul.'
   );
@@ -73,16 +48,15 @@ export default function HomePage() {
           <div className="space-y-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-areia-borda bg-white px-3.5 py-1.5 text-xs font-medium text-grafite-suave">
               <Award className="h-4 w-4 text-madeira" />
-              <span>90% de indicação e elogios · Fabricação e instalação própria em SP</span>
+              <span>{settings.heroBadge}</span>
             </div>
 
             <h1 className="font-serif text-4xl font-semibold leading-tight tracking-tight text-grafite-noturno sm:text-5xl">
-              Conforto sob medida para transformar seu quarto em um refúgio.
+              {settings.heroHeadline}
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-grafite-suave sm:text-lg">
-              Unimos o cuidado artesanal da nossa família à agilidade digital: faça seu pré-orçamento guiado em
-              1 minuto, escolha tecidos sem sair de casa e receba tudo instalado com prazo transparente.
+              {settings.heroSubheadline}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -106,28 +80,24 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-areia-borda bg-white p-6 shadow-sm">
-              <div className="rounded-2xl bg-areia-suave/70 p-6">
-                <p className="text-xs font-semibold uppercase tracking-widest text-madeira">
-                  Sofisticação Afetiva
-                </p>
-                <h2 className="mt-2 font-serif text-2xl font-semibold text-grafite-noturno">
-                  Sob medida inteligente, sem custo de showroom de luxo
-                </h2>
-                <ul className="mt-5 space-y-3 text-sm text-grafite-suave">
-                  <li className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" />
-                    <span>Recortes embutidos exatos para tomadas e interruptores</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" />
-                    <span>3 linhas claras de materiais — sem surpresas de marketplace</span>
-                  </li>
-                  <li className="flex items-start gap-2.5">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-esmeralda" />
-                    <span>Acompanhamento transparente da fábrica até a instalação</span>
-                  </li>
-                </ul>
+            <div className="overflow-hidden rounded-3xl border border-areia-borda bg-white p-3 shadow-sm">
+              <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl">
+                <Image
+                  src={settings.heroImageUrl}
+                  alt={settings.heroCaption}
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  className="object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-grafite-noturno/85 via-grafite-noturno/40 to-transparent p-5 text-white">
+                  <p className="text-[11px] font-semibold uppercase tracking-widest text-areia-suave">
+                    Instalação Real · Top Sul
+                  </p>
+                  <p className="mt-1 font-serif text-lg font-medium">
+                    {settings.heroCaption}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -167,6 +137,50 @@ export default function HomePage() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Galeria de Projetos Reais */}
+      <section id="projetos" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-madeira">
+              Portfólio Real
+            </p>
+            <h2 className="mt-1 font-serif text-3xl font-semibold text-grafite-noturno">
+              Projetos instalados e acabamento nos detalhes
+            </h2>
+          </div>
+          <a href="#pre-orcamento" className="text-sm font-semibold text-esmeralda hover:underline">
+            Quero um projeto assim →
+          </a>
+        </div>
+
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {settings.galleryProjects.map((item) => (
+            <div
+              key={item.title}
+              className="group overflow-hidden rounded-3xl border border-areia-borda bg-white shadow-sm"
+            >
+              <div className="relative aspect-[4/5] w-full overflow-hidden">
+                <Image
+                  src={item.imageUrl}
+                  alt={item.title}
+                  fill
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  className="object-cover transition duration-500 group-hover:scale-105"
+                />
+              </div>
+              <div className="p-4">
+                <span className="inline-block rounded-full bg-areia-linho px-2.5 py-0.5 text-[11px] font-semibold text-madeira">
+                  {item.tag}
+                </span>
+                <h3 className="mt-2 font-serif text-lg font-semibold text-grafite-noturno">
+                  {item.title}
+                </h3>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -248,23 +262,36 @@ export default function HomePage() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {COMBOS.map((combo) => (
+          {settings.combos.map((combo) => (
             <div
               key={combo.title}
-              className="flex flex-col justify-between rounded-3xl border border-areia-borda bg-white p-6 shadow-sm"
+              className="flex flex-col justify-between overflow-hidden rounded-3xl border border-areia-borda bg-white shadow-sm"
             >
               <div>
-                <span className="inline-block rounded-full bg-madeira-claro px-3 py-1 text-[11px] font-semibold text-madeira">
-                  {combo.badge}
-                </span>
-                <h3 className="mt-4 font-serif text-2xl font-semibold text-grafite-noturno">
-                  {combo.title}
-                </h3>
-                <p className="mt-1 text-xs font-medium text-esmeralda">{combo.subtitle}</p>
-                <p className="mt-3 text-sm leading-relaxed text-grafite-suave">{combo.description}</p>
+                <div className="relative aspect-[4/3] w-full overflow-hidden">
+                  <Image
+                    src={combo.imageUrl}
+                    alt={combo.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="p-6 pb-0">
+                  <span className="inline-block rounded-full bg-madeira-claro px-3 py-1 text-[11px] font-semibold text-madeira">
+                    {combo.badge}
+                  </span>
+                  <h3 className="mt-3 font-serif text-2xl font-semibold text-grafite-noturno">
+                    {combo.title}
+                  </h3>
+                  <p className="mt-1 text-xs font-medium text-esmeralda">{combo.subtitle}</p>
+                  <p className="mt-3 text-sm leading-relaxed text-grafite-suave">
+                    {combo.description}
+                  </p>
+                </div>
               </div>
 
-              <ul className="mt-6 space-y-2 border-t border-areia-borda pt-4 text-xs text-grafite-noturno">
+              <ul className="m-6 mt-5 space-y-2 border-t border-areia-borda pt-4 text-xs text-grafite-noturno">
                 {combo.highlights.map((item) => (
                   <li key={item} className="flex items-center gap-2">
                     <Check className="h-3.5 w-3.5 text-esmeralda" />
@@ -309,16 +336,10 @@ export default function HomePage() {
           <div>
             <p className="font-serif text-lg font-semibold">Cabeceiras Top Sul Ltda.</p>
             <p className="mt-1 text-xs text-areia-suave/75">
-              CNPJ 49.038.517/0001-69 · São Paulo, SP · WhatsApp (11) 98203-8927
+              {settings.companyFooter}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <Link href="/interno" className="text-areia-suave hover:text-white">
-              Área Interna (Kanban)
-            </Link>
-            <Link href="/studio" className="text-areia-suave hover:text-white">
-              Sanity Studio
-            </Link>
             <a
               href={whatsappDirect}
               target="_blank"

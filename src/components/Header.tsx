@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle, LayoutGrid } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { buildWhatsAppUrl } from '@/lib/utils';
 
 export function Header() {
@@ -23,6 +23,9 @@ export function Header() {
           <a href="#para-voce" className="transition hover:text-grafite-noturno">
             Para você
           </a>
+          <a href="#projetos" className="transition hover:text-grafite-noturno">
+            Projetos
+          </a>
           <a href="#pre-orcamento" className="transition hover:text-grafite-noturno">
             Pré-Orçamento
           </a>
@@ -32,19 +35,9 @@ export function Header() {
           <a href="#combos" className="transition hover:text-grafite-noturno">
             Combos & Linhas
           </a>
-          <a href="#avaliacoes" className="transition hover:text-grafite-noturno">
-            Avaliações
-          </a>
         </nav>
 
         <div className="flex items-center gap-2.5">
-          <Link
-            href="/interno"
-            className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-medium text-grafite-noturno transition hover:bg-areia-suave"
-          >
-            <LayoutGrid className="h-3.5 w-3.5 text-madeira" />
-            <span className="hidden sm:inline">Área Interna</span>
-          </Link>
           <a
             href={quickWhatsApp}
             target="_blank"
