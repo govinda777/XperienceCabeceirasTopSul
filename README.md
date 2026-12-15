@@ -1,9 +1,116 @@
 # Xperience Cabeceiras Top Sul
 
-## Protótipo e Layout
+![Status](https://img.shields.io/badge/status-em%20desenvolvimento-2e7d32?style=flat-square)
+![Design](https://img.shields.io/badge/prot%C3%B3tipo-Google%20Stitch-5c6bc0?style=flat-square)
+![Base](https://img.shields.io/badge/documenta%C3%A7%C3%A3o-NotebookLM-f9a825?style=flat-square)
+![Localização](https://img.shields.io/badge/S%C3%A3o%20Paulo-SP-546e7a?style=flat-square)
 
-- **Protótipo do novo site:** `top_sul_cabeceiras_landing_page.html`
-- **Escopo:** Layout do site + sistema de orçamento
-- **Ferramenta utilizada (IA):** [Google Stitch](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR)
-- **Link do projeto no Stitch:** https://stitch.google.com/projects/6758592027885407841
-- **Data de referência:** 03/12/2026
+> **Novo site + sistema de orçamento inteligente** para a **Cabeceiras Top Sul** — unindo design editorial acolhedor, pré-qualificação sem atrito e atendimento ponta a ponta em São Paulo.
+
+---
+
+## Protótipo e Referências do Projeto
+
+| Recurso | Descrição | Link / Arquivo |
+| :--- | :--- | :--- |
+| **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
+| **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |
+| **NotebookLM** | Base estratégica, dados da empresa e diretrizes do projeto | [Abrir Notebook da Top Sul Cabeceiras](https://notebook.google.com/notebook/7fbdff41-16e4-4b4c-9640-b6973bde4ce7) |
+
+---
+
+## Sobre a Empresa
+
+- **Razão Social:** Cabeceiras Top Sul Ltda.
+- **CNPJ:** `49.038.517/0001-69`
+- **Sede e Atuação:** São Paulo, SP (entregas e instalações próprias organizadas por regiões e bairros)
+- **Estrutura:** Operação familiar e enxuta (Vitor Augusto Teles de Carvalho, seu pai, sua irmã e uma funcionária)
+- **Propósito:** *"Trazer conforto e bem-estar aos lares"*, transformando o quarto em um espaço acolhedor que reflita a personalidade do cliente.
+
+### Posicionamento e Diferenciais
+
+Baseada na **Estratégia do Oceano Azul**, a Top Sul posiciona-se entre o e-commerce genérico (barato, porém sem serviço nem instalação) e o sob medida tradicional de alto custo com showroom físico de luxo — entregando **sob medida inteligente, atendimento próximo e preço justo**:
+
+- **Atendimento ponta a ponta:** Acompanhamento desde a consulta inicial até a instalação no quarto do cliente.
+- **90% de indicação e elogios:** Alto índice de aprovação pela qualidade dos produtos e pelo atendimento humano.
+- **Design exclusivo e personalizado:** Fabricação adaptada ao espaço, estilo e rotina de cada cliente.
+- **Solução integrada (Cabeceira + Cortina):** Harmonia visual completa em um único atendimento e uma única visita de instalação.
+
+---
+
+## Produtos, Materiais e Serviços
+
+### Linha de Produtos
+
+| Categoria | Opções e Formatos |
+| :--- | :--- |
+| **Cabeceiras Sob Medida** | Formatos **modular, painel, estofada e parede inteira** nos tamanhos **Solteiro**, **Casal (138 cm)**, **Queen (158 cm)** e **King (193 cm)** |
+| **Cortinas Sob Medida** | Modelos como **Wave Blackout**, **Linho com Blackout** e opções em trilho suíço discreto ou varão |
+| **Outros Itens** | **Base de cama personalizada** (camas box) e **Canto Alemão** |
+
+### Materiais e Acabamentos
+
+- **Tecidos em destaque:** Linho (Linho Rústico), Bouclé, Suede e Veludo, com foco em tons neutros e texturas confortáveis.
+- **Detalhamento técnico:** Recortes embutidos sob medida para **tomadas e interruptores**.
+
+### Ofertas Estratégicas e Serviços
+
+- **Combo "Quarto Pronto / Conforto Total":** Pacote integrado de cabeceira + cortina com instalação em visita única.
+- **Linha Express:** Modelos e tecidos campeões de saída com produção enxuta e prazo reduzido.
+- **Check-up & Revitalização:** Reforma de estofados/cabeceiras existentes (troca de tecido e higienização) e troca de cortinas/trilhos para suavizar a sazonalidade.
+- **Serviços:** Fabricação sob medida, entrega e instalação própria, assistência técnica e pós-atendimento.
+
+---
+
+## Sistema de Orçamento e Atendimento Inteligente
+
+O novo fluxo foi desenhado para eliminar ruídos de comunicação, evitar retrabalho operacional (~10% dos custos atuais) e acelerar o fechamento sem depender de visitas presenciais improdutivas:
+
+1. **Checklist Pré-Orçamento:**
+   - Foto da parede inteira com a cama no lugar.
+   - Localização exata de tomadas e interruptores.
+   - Tamanho do colchão e dimensões da parede.
+   - Preferência de tecido e cor.
+2. **Guia de Medição com Realidade Aumentada (AR):**
+   - **iOS (iPhone):** App nativo **Medida (Apple Measure)**.
+   - **Android:** Apps **AR Ruler** ou **CamToPlan** (ou trena tradicional).
+3. **Assistente de Orçamento (Generative UI):**
+   - Arquitetura inspirada em [`github.com/govinda777/gemini-chatbot`](https://github.com/govinda777/gemini-chatbot) (Gemini + Vercel AI SDK + *Tool Calling*).
+   - Exibe componentes visuais interativos no chat (cards de perfil, guia de medidas, upload de foto da parede, seletor de estilos/tecidos e checklist anti-erro).
+   - Gera um **resumo estruturado com link direto para o WhatsApp**, permitindo que a equipe humana finalize valores, prazos e agendamento com agilidade.
+
+> **Composição base de orçamento:** Matéria-prima (`40%`) · Tempo de produção (`40%`) · Logística (`10%`) · Complexidade (`10%`).
+
+---
+
+## Público-Alvo e Segmentação
+
+1. **Mudança ou Reforma Completa:** Clientes que buscam o combo cabeceira + cortina com harmonia visual e entrega em visita única.
+2. **Renovação Rápida da Cama:** Clientes em busca de cabeceira modular/avulsa em tamanho padrão ou revitalização com prazo ágil.
+3. **Arquitetos e Designers de Interiores:** Especificadores que precisam de atendimento técnico direto, envio de amostras e execução fiel ao projeto.
+
+---
+
+## Identidade Visual e Tom de Voz
+
+- **Estilo:** Editorial de decoração residencial — *Light, Modern, Elegant*, minimalista, limpo e acolhedor (*cozy*).
+- **Paleta de Cores:** Superfícies em **off-white, bege e areia suave**; textos em **cinza-carvão quente (*warm charcoal*)**; acentos sutis em **madeira natural, terracota e verde-oliva**, com amplo uso de espaço em branco (*whitespace*).
+- **Tom de Voz:** Acolhedor, próximo, humano, transparente e objetivo — combinando apelo emocional (aconchego, descanso, paz no lar) com segurança funcional (prazo cumprido, medida certa e instalação sem dor de cabeça).
+
+---
+
+## Objetivos do Projeto
+
+- **Converter com agilidade e sem atrito:** Transformar o site em um funil direto para orçamento rápido no WhatsApp, já com fotos e medidas organizadas.
+- **Eliminar erros e retrabalho:** Padronizar a coleta de medidas e o mapeamento de tomadas/interruptores antes da produção.
+- **Reduzir a sobrecarga física da equipe:** Evitar deslocamentos desnecessários para orçamentos simples e organizar entregas/instalações por rotas geográficas.
+- **Combater a sazonalidade e elevar a margem:** Destacar combos integrados, linha Express e serviços de revitalização ao longo de todo o ano.
+
+---
+
+## Canais de Contato
+
+- **Site Oficial:** [www.cabeceirastopsul.com.br](https://www.cabeceirastopsul.com.br/)
+- **Telefone / WhatsApp Comercial:** `(11) 98203-8927`
+- **WhatsApp (Gestão — Vitor Augusto):** `(11) 94024-7188`
+- **E-mail:** `vitorteles58@gmail.com`
