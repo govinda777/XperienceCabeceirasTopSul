@@ -24,7 +24,20 @@ cp .env.example .env.local
 
 ---
 
-## 2. Configurando o Sanity CMS (Infraestrutura como Código)
+## 2. Configurando o Neon Postgres (Dados Privados de Pedidos e Usuários)
+
+Para manter os dados pessoais de clientes, pedidos do Kanban e agendamentos **100% privados e isolados por usuário (RLS)** sem precisar pagar por datasets privados no Sanity, utilizamos o **Neon Postgres** (plano gratuito).
+
+1. Crie um banco serverless no [Neon](https://neon.tech) ou integre diretamente pela **Vercel Marketplace (Neon Postgres)**.
+2. Copie a connection string (`DATABASE_URL`) e adicione no `.env.local`:
+   ```env
+   DATABASE_URL=postgresql://usuario:senha@ep-xxxx.us-east-2.aws.neon.tech/neondb?sslmode=require
+   ```
+3. Detalhes das tabelas (`users`, `orders`) e das políticas de **Row-Level Security (RLS)** estão documentados em [`docs/MODELO_DADOS_ER.md`](./MODELO_DADOS_ER.md).
+
+---
+
+## 3. Configurando o Sanity CMS (Infraestrutura como Código)
 
 Todo o provisionamento do Sanity é declarativo a partir de [`sanity/sanity.infrastructure.json`](../sanity/sanity.infrastructure.json) e dos scripts em [`scripts/sanity/`](../scripts/sanity/).
 

@@ -123,7 +123,7 @@ Apresente a solução como uma **transformação operacional e digital** (não a
 
 ### 4. MODELO COMERCIAL, CUSTOS (DIA 1 AO 90) E RENOVAÇÃO DO CONTRATO
 Estruture a oferta comercial em **2 fases** com total clareza financeira, ancorando no custo atual do Wix (**R$ 150/mês + taxas de venda online**) e na economia gerada ao reduzir o vazamento de **10% de retrabalho**:
-- **Base de Infraestrutura Tecnológica:** Cite com transparência que a nova arquitetura roda em **Vercel Pro** (US$ 20/mês), **Sanity** (Free US$ 0 ou Growth US$ 15/assento) e **thirdweb** (Starter US$ 0 até 1.000 MAUs/mês), somando cerca de **US$ 20 a US$ 35/mês (~R$ 120 a R$ 220/mês)** em nuvem moderna — sem depender de servidor caro ou custos variáveis de bot/IA.
+- **Base de Infraestrutura Tecnológica:** Cite com transparência que a nova arquitetura roda em **Vercel Pro** (US$ 20/mês), **Sanity Free** (US$ 0 — conteúdo público e SEO), **Neon Postgres** (US$ 0 no free tier — banco privado para pedidos/Kanban com isolamento por cliente) e **thirdweb** (Starter US$ 0 até 1.000 MAUs/mês), somando cerca de **US$ 20/mês (~R$ 120/mês)** em nuvem moderna — sem depender de servidor caro ou custos variáveis de bot/IA.
 - **Fase 1 — Do 1º ao 90º dia (Onboarding Facilitado / Piloto):**
   - **Custo exato da Top Sul do 1º ao 90º dia:** **Setup isento (R$ 0)** + **mensalidade de R$ 200/mês**, cobrindo a infraestrutura em nuvem, banco de dados, manutenção e produção dos materiais iniciais.
   - Explique que esse valor de **R$ 200/mês** — apenas R$ 50 acima dos **R$ 150/mês + taxas por venda** que já pagam hoje no Wix — viabiliza a entrada sem risco para validar na prática o aumento de conversão no WhatsApp e a redução de erros de medida.
