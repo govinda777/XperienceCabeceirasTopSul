@@ -1,26 +1,15 @@
-import { createClient } from 'next-sanity';
-import imageUrlBuilder from '@sanity/image-url';
 import { apiVersion, dataset, projectId } from '../../sanity/env';
 import type { KanbanOrder } from '@/types/order';
 
 export const isSanityConfigured = Boolean(projectId);
 
-export const sanityClient = createClient({
-  projectId: projectId || 'demo-project',
-  dataset,
-  apiVersion,
-  useCdn: false,
-});
-
-const builder = imageUrlBuilder(sanityClient);
-
-export function urlForImage(source: unknown): string | null {
-  if (!source || !isSanityConfigured) return null;
-  try {
-    return builder.image(source as Parameters<typeof builder.image>[0]).auto('format').quality(85).url();
-  } catch {
-    return null;
-  }
+async function sanityFetch<T>(query: string): Promise<T | null> {
+  if (!isSanityConfigured) return null;
+  const url = `https://${projectId}.api.sanity.io/v${apiVersion}/data/query/${dataset}?query=${encodeURIComponent(query)}`;
+  const res = await fetch(url, { next: { revalidate: 60 } });
+  if (!res.ok) return null;
+  const json = (await res.json()) as { result?: T };
+  return json.result ?? null;
 }
 
 export interface SiteSettingsData {
@@ -141,18 +130,18 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
       seoDescription,
       seoKeywords,
       canonicalUrl,
-      ogImage,
+      "ogImageUrl": ogImage.asset->url,
       heroBadge,
       heroHeadline,
       heroSubheadline,
-      heroImage,
+      "heroImageUrl": heroImage.asset->url,
       heroCaption,
-      galleryProjects[]{ title, tag, image },
-      combos[]{ badge, title, subtitle, description, highlights, image },
+      galleryProjects[]{ title, tag, "imageUrl": image.asset->url },
+      combos[]{ badge, title, subtitle, description, highlights, "imageUrl": image.asset->url },
       whatsappNumber,
       companyFooter
     }`;
-    const doc = await sanityClient.fetch<Record<string, unknown> | null>(query);
+    const doc = await sanityFetch<Record<string, unknown>>(query);
     if (!doc) return DEFAULT_SITE_SETTINGS;
 
     const rawGallery = Array.isArray(doc.galleryProjects) ? doc.galleryProjects : [];
@@ -165,19 +154,19 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
         ? (doc.seoKeywords as string[])
         : DEFAULT_SITE_SETTINGS.seoKeywords,
       canonicalUrl: (doc.canonicalUrl as string) || DEFAULT_SITE_SETTINGS.canonicalUrl,
-      ogImageUrl: urlForImage(doc.ogImage) || DEFAULT_SITE_SETTINGS.ogImageUrl,
+      ogImageUrl: (doc.ogImageUrl as string) || DEFAULT_SITE_SETTINGS.ogImageUrl,
       heroBadge: (doc.heroBadge as string) || DEFAULT_SITE_SETTINGS.heroBadge,
       heroHeadline: (doc.heroHeadline as string) || DEFAULT_SITE_SETTINGS.heroHeadline,
       heroSubheadline: (doc.heroSubheadline as string) || DEFAULT_SITE_SETTINGS.heroSubheadline,
-      heroImageUrl: urlForImage(doc.heroImage) || DEFAULT_SITE_SETTINGS.heroImageUrl,
+      heroImageUrl: (doc.heroImageUrl as string) || DEFAULT_SITE_SETTINGS.heroImageUrl,
       heroCaption: (doc.heroCaption as string) || DEFAULT_SITE_SETTINGS.heroCaption,
       galleryProjects:
         rawGallery.length > 0
-          ? rawGallery.map((g: { title?: string; tag?: string; image?: unknown }, i: number) => ({
+          ? rawGallery.map((g: { title?: string; tag?: string; imageUrl?: string }, i: number) => ({
               title: g.title || DEFAULT_SITE_SETTINGS.galleryProjects[i]?.title || 'Projeto',
               tag: g.tag || DEFAULT_SITE_SETTINGS.galleryProjects[i]?.tag || 'Sob Medida',
               imageUrl:
-                urlForImage(g.image) ||
+                g.imageUrl ||
                 DEFAULT_SITE_SETTINGS.galleryProjects[i]?.imageUrl ||
                 '/images/galeria/cabeceira-led-madeira.jpg',
             }))
@@ -192,7 +181,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
                   subtitle?: string;
                   description?: string;
                   highlights?: string[];
-                  image?: unknown;
+                  imageUrl?: string;
                 },
                 i: number
               ) => ({
@@ -204,7 +193,7 @@ export async function fetchSiteSettings(): Promise<SiteSettingsData> {
                   ? c.highlights
                   : DEFAULT_SITE_SETTINGS.combos[i]?.highlights || [],
                 imageUrl:
-                  urlForImage(c.image) ||
+                  c.imageUrl ||
                   DEFAULT_SITE_SETTINGS.combos[i]?.imageUrl ||
                   '/images/galeria/combo-quarto-pronto.jpg',
               })
@@ -333,8 +322,8 @@ export async function fetchOrders(): Promise<KanbanOrder[]> {
       scheduledPeriod,
       notes
     }`;
-    const data = await sanityClient.fetch<KanbanOrder[]>(query);
-    return data.length > 0 ? data : INITIAL_DEMO_ORDERS;
+    const data = await sanityFetch<KanbanOrder[]>(query);
+    return data && data.length > 0 ? data : INITIAL_DEMO_ORDERS;
   } catch {
     return INITIAL_DEMO_ORDERS;
   }
