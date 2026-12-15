@@ -15,7 +15,6 @@ import {
 import { Header } from '@/components/Header';
 import { Logo } from '@/components/Logo';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
-import { buildWhatsAppUrl } from '@/lib/utils';
 import { fetchSiteSettings } from '@/lib/sanity';
 
 const REVIEWS = [
@@ -35,9 +34,6 @@ const REVIEWS = [
 
 export default async function HomePage() {
   const settings = await fetchSiteSettings();
-  const whatsappDirect = buildWhatsAppUrl(
-    'Olá! Gostaria de falar com um especialista da Cabeceiras Top Sul.'
-  );
 
   return (
     <div className="min-h-screen bg-areia-linho text-grafite-noturno">
@@ -69,9 +65,7 @@ export default async function HomePage() {
                 <ArrowRight className="h-4 w-4" />
               </a>
               <a
-                href={whatsappDirect}
-                target="_blank"
-                rel="noopener noreferrer"
+                href="#pre-orcamento"
                 className="inline-flex items-center gap-2 rounded-full bg-esmeralda px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
               >
                 <MessageCircle className="h-4 w-4" />
@@ -342,9 +336,7 @@ export default async function HomePage() {
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <a
-              href={whatsappDirect}
-              target="_blank"
-              rel="noopener noreferrer"
+              href="#pre-orcamento"
               className="rounded-full bg-esmeralda px-4 py-2 font-semibold text-white hover:bg-esmeralda-hover"
             >
               Falar no WhatsApp

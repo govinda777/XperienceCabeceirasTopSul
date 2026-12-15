@@ -1,13 +1,8 @@
 import Link from 'next/link';
 import { MessageCircle } from 'lucide-react';
-import { buildWhatsAppUrl } from '@/lib/utils';
 import { Logo } from '@/components/Logo';
 
 export function Header() {
-  const quickWhatsApp = buildWhatsAppUrl(
-    'Olá! Vim pelo novo site da Cabeceiras Top Sul e gostaria de tirar uma dúvida sobre um projeto.'
-  );
-
   return (
     <header className="sticky top-0 z-40 border-b border-areia-borda bg-areia-linho/95 backdrop-blur-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
@@ -35,13 +30,11 @@ export function Header() {
 
         <div className="flex items-center gap-2.5">
           <a
-            href={quickWhatsApp}
-            target="_blank"
-            rel="noopener noreferrer"
+            href="#pre-orcamento"
             className="inline-flex items-center gap-2 rounded-full bg-esmeralda px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover sm:text-sm"
           >
             <MessageCircle className="h-4 w-4" />
-            <span>WhatsApp</span>
+            <span>Falar no WhatsApp</span>
           </a>
         </div>
       </div>
