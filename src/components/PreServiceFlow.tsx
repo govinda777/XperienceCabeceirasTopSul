@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import {
   CheckCircle2,
@@ -10,33 +11,36 @@ import {
   Ruler,
   Sparkles,
 } from 'lucide-react';
-import { buildWhatsAppUrl, cn } from '@/lib/utils';
+import { buildWhatsAppUrl, cn, withBasePath } from '@/lib/utils';
 
 type ProfileOption = 'Mudança ou Reforma Completa' | 'Renovação Rápida da Cama' | 'Arquiteto ou Designer';
 type BedOption = 'Solteiro (88 cm)' | 'Casal (138 cm)' | 'Queen (158 cm)' | 'King (193 cm)' | 'Parede Inteira';
 type LineOption = 'Start / Padrão' | 'Intermediária / Maior Durabilidade' | 'Sofisticação / Luxo Silencioso';
 
-const PROFILES: { title: ProfileOption; desc: string }[] = [
+const PROFILES: { title: ProfileOption; desc: string; image: string }[] = [
   {
     title: 'Mudança ou Reforma Completa',
     desc: 'Quero combinar cabeceira + cortina com entrega e instalação em visita única.',
+    image: '/images/galeria/combo-quarto-pronto.jpg',
   },
   {
     title: 'Renovação Rápida da Cama',
     desc: 'Busco uma cabeceira modular, Linha Express ou revitalização com prazo ágil.',
+    image: '/images/galeria/cabeceira-ripada-bege.jpg',
   },
   {
     title: 'Arquiteto ou Designer',
     desc: 'Preciso de atendimento técnico, amostras e execução fiel ao projeto.',
+    image: '/images/galeria/cabeceira-frisos-dourados.jpg',
   },
 ];
 
-const BED_SIZES: BedOption[] = [
-  'Solteiro (88 cm)',
-  'Casal (138 cm)',
-  'Queen (158 cm)',
-  'King (193 cm)',
-  'Parede Inteira',
+const BED_SIZES: { label: BedOption; widthHint: string }[] = [
+  { label: 'Solteiro (88 cm)', widthHint: 'Compacta' },
+  { label: 'Casal (138 cm)', widthHint: 'Padrão' },
+  { label: 'Queen (158 cm)', widthHint: 'Mais pedida' },
+  { label: 'King (193 cm)', widthHint: 'Ampla' },
+  { label: 'Parede Inteira', widthHint: 'Sob medida' },
 ];
 
 const MATERIAL_LINES: { name: LineOption; detail: string }[] = [
@@ -45,8 +49,37 @@ const MATERIAL_LINES: { name: LineOption; detail: string }[] = [
   { name: 'Sofisticação / Luxo Silencioso', detail: 'Acabamento editorial em Linho Rústico, Bouclé ou Veludo.' },
 ];
 
-const FABRICS = ['Linho Rústico', 'Bouclé', 'Suede', 'Veludo'];
-const COLORS = ['Areia Linho', 'Off-White', 'Bege / Fendi', 'Grafite Noturno', 'Verde Oliva'];
+const FABRICS: { name: string; touch: string; image: string }[] = [
+  {
+    name: 'Linho Rústico',
+    touch: 'Trama natural e respirável',
+    image: '/images/galeria/detalhe-tomada-bege.jpg',
+  },
+  {
+    name: 'Bouclé',
+    touch: 'Textura macia e aconchegante',
+    image: '/images/galeria/cabeceira-ripada-offwhite.jpg',
+  },
+  {
+    name: 'Suede',
+    touch: 'Toque aveludado e fácil limpeza',
+    image: '/images/galeria/cabeceira-geometrica-cinza.jpg',
+  },
+  {
+    name: 'Veludo',
+    touch: 'Brilho suave e sofisticado',
+    image: '/images/galeria/cabeceira-modular-rosa.jpg',
+  },
+];
+
+const COLORS: { name: string; hex: string }[] = [
+  { name: 'Areia Linho', hex: '#E8DFD1' },
+  { name: 'Off-White', hex: '#F7F5EE' },
+  { name: 'Bege / Fendi', hex: '#CBBBA0' },
+  { name: 'Grafite Noturno', hex: '#2D312E' },
+  { name: 'Verde Oliva', hex: '#5E6B52' },
+];
+
 const ZONES = ['Zona Sul', 'Zona Oeste', 'Centro', 'Zona Leste', 'Zona Norte', 'ABC / Grande SP'];
 
 export function PreServiceFlow() {
@@ -65,9 +98,15 @@ export function PreServiceFlow() {
   const [customerName, setCustomerName] = useState('');
   const [leadSaved, setLeadSaved] = useState(false);
 
+  const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
+  const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];
+
   async function handleCaptureLead() {
     try {
-      const profileMap: Record<ProfileOption, 'reforma_completa' | 'renovacao_rapida' | 'arquiteto_designer'> = {
+      const profileMap: Record<
+        ProfileOption,
+        'reforma_completa' | 'renovacao_rapida' | 'arquiteto_designer'
+      > = {
         'Mudança ou Reforma Completa': 'reforma_completa',
         'Renovação Rápida da Cama': 'renovacao_rapida',
         'Arquiteto ou Designer': 'arquiteto_designer',
@@ -150,21 +189,32 @@ export function PreServiceFlow() {
           <p className="text-sm font-medium text-grafite-noturno">
             1. Qual cenário melhor descreve o seu momento?
           </p>
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid gap-4 md:grid-cols-3">
             {PROFILES.map((item) => (
               <button
                 key={item.title}
                 type="button"
                 onClick={() => setProfile(item.title)}
                 className={cn(
-                  'rounded-2xl border p-4 text-left transition',
+                  'overflow-hidden rounded-2xl border text-left transition',
                   profile === item.title
-                    ? 'border-esmeralda bg-esmeralda-claro/50 ring-1 ring-esmeralda'
+                    ? 'border-esmeralda bg-esmeralda-claro/40 ring-1 ring-esmeralda'
                     : 'border-areia-borda bg-areia-linho/50 hover:border-madeira'
                 )}
               >
-                <div className="font-semibold text-grafite-noturno">{item.title}</div>
-                <p className="mt-1.5 text-xs leading-relaxed text-grafite-suave">{item.desc}</p>
+                <div className="relative aspect-[16/10] w-full overflow-hidden">
+                  <Image
+                    src={withBasePath(item.image)}
+                    alt={item.title}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="p-4">
+                  <div className="font-semibold text-grafite-noturno">{item.title}</div>
+                  <p className="mt-1.5 text-xs leading-relaxed text-grafite-suave">{item.desc}</p>
+                </div>
               </button>
             ))}
           </div>
@@ -178,20 +228,28 @@ export function PreServiceFlow() {
               <Ruler className="h-4 w-4 text-madeira" />
               2. Tamanho da cama e medidas da parede
             </p>
-            <div className="flex flex-wrap gap-2">
+            <div className="grid gap-2.5 sm:grid-cols-5">
               {BED_SIZES.map((size) => (
                 <button
-                  key={size}
+                  key={size.label}
                   type="button"
-                  onClick={() => setBedSize(size)}
+                  onClick={() => setBedSize(size.label)}
                   className={cn(
-                    'rounded-full border px-4 py-2 text-xs font-medium transition',
-                    bedSize === size
+                    'rounded-2xl border px-3 py-2.5 text-left transition',
+                    bedSize === size.label
                       ? 'border-grafite-noturno bg-grafite-noturno text-white'
                       : 'border-areia-borda bg-areia-linho text-grafite-noturno hover:border-madeira'
                   )}
                 >
-                  {size}
+                  <div className="text-xs font-semibold">{size.label}</div>
+                  <div
+                    className={cn(
+                      'mt-0.5 text-[10px]',
+                      bedSize === size.label ? 'text-areia-suave' : 'text-madeira'
+                    )}
+                  >
+                    {size.widthHint}
+                  </div>
                 </button>
               ))}
             </div>
@@ -247,7 +305,7 @@ export function PreServiceFlow() {
         <div className="space-y-5">
           <div>
             <p className="mb-2.5 text-sm font-medium text-grafite-noturno">
-              3. Escolha sua linha de material, tecido e cor
+              3. Escolha sua linha de material, tipo de tecido e tom principal
             </p>
             <div className="grid gap-3 md:grid-cols-3">
               {MATERIAL_LINES.map((line) => (
@@ -269,46 +327,91 @@ export function PreServiceFlow() {
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-5 lg:grid-cols-2">
             <div>
-              <span className="mb-2 block text-xs font-medium text-grafite-suave">Tecido preferido</span>
-              <div className="flex flex-wrap gap-2">
+              <span className="mb-2 block text-xs font-medium text-grafite-suave">
+                Tipo de tecido (clique para ver referência real)
+              </span>
+              <div className="grid grid-cols-2 gap-2.5">
                 {FABRICS.map((item) => (
                   <button
-                    key={item}
+                    key={item.name}
                     type="button"
-                    onClick={() => setFabric(item)}
+                    onClick={() => setFabric(item.name)}
                     className={cn(
-                      'rounded-full border px-3.5 py-1.5 text-xs font-medium transition',
-                      fabric === item
+                      'flex items-center gap-2.5 rounded-2xl border p-2 text-left transition',
+                      fabric === item.name
                         ? 'border-grafite-noturno bg-grafite-noturno text-white'
-                        : 'border-areia-borda bg-areia-linho text-grafite-noturno'
+                        : 'border-areia-borda bg-areia-linho/60 text-grafite-noturno hover:border-madeira'
                     )}
                   >
-                    {item}
+                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-areia-borda">
+                      <Image
+                        src={withBasePath(item.image)}
+                        alt={item.name}
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div>
+                      <div className="text-xs font-semibold">{item.name}</div>
+                      <div
+                        className={cn(
+                          'text-[10px]',
+                          fabric === item.name ? 'text-areia-suave' : 'text-grafite-suave'
+                        )}
+                      >
+                        {item.touch}
+                      </div>
+                    </div>
                   </button>
                 ))}
               </div>
             </div>
 
             <div>
-              <span className="mb-2 block text-xs font-medium text-grafite-suave">Tom principal</span>
+              <span className="mb-2 block text-xs font-medium text-grafite-suave">
+                Tom principal
+              </span>
               <div className="flex flex-wrap gap-2">
                 {COLORS.map((item) => (
                   <button
-                    key={item}
+                    key={item.name}
                     type="button"
-                    onClick={() => setColor(item)}
+                    onClick={() => setColor(item.name)}
                     className={cn(
-                      'rounded-full border px-3.5 py-1.5 text-xs font-medium transition',
-                      color === item
+                      'inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-medium transition',
+                      color === item.name
                         ? 'border-grafite-noturno bg-grafite-noturno text-white'
-                        : 'border-areia-borda bg-areia-linho text-grafite-noturno'
+                        : 'border-areia-borda bg-areia-linho text-grafite-noturno hover:border-madeira'
                     )}
                   >
-                    {item}
+                    <span
+                      className="h-4 w-4 rounded-full border border-black/15 shadow-inner"
+                      style={{ backgroundColor: item.hex }}
+                    />
+                    <span>{item.name}</span>
                   </button>
                 ))}
+              </div>
+
+              <div className="mt-4 flex items-center gap-3 rounded-2xl border border-areia-borda bg-areia-linho/60 p-3">
+                <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-areia-borda">
+                  <Image
+                    src={withBasePath(selectedFabricObj.image)}
+                    alt={selectedFabricObj.name}
+                    fill
+                    sizes="56px"
+                    className="object-cover"
+                  />
+                </div>
+                <div className="text-xs">
+                  <p className="font-semibold text-grafite-noturno">
+                    Combinação escolhida: {selectedFabricObj.name} · {selectedColorObj.name}
+                  </p>
+                  <p className="mt-0.5 text-grafite-suave">{selectedFabricObj.touch}</p>
+                </div>
               </div>
             </div>
           </div>
@@ -389,9 +492,31 @@ export function PreServiceFlow() {
 
           <div className="flex flex-col justify-between rounded-2xl border border-areia-borda bg-areia-linho p-4">
             <div>
-              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-madeira">
-                <CheckCircle2 className="h-4 w-4 text-esmeralda" />
-                Resumo pronto para o WhatsApp
+              <div className="mb-3 flex items-center gap-3">
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-areia-borda">
+                  <Image
+                    src={withBasePath(selectedFabricObj.image)}
+                    alt={selectedFabricObj.name}
+                    fill
+                    sizes="48px"
+                    className="object-cover"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-madeira">
+                    <CheckCircle2 className="h-4 w-4 text-esmeralda" />
+                    Resumo pronto para o WhatsApp
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-grafite-suave">
+                    <span
+                      className="inline-block h-3 w-3 rounded-full border border-black/15"
+                      style={{ backgroundColor: selectedColorObj.hex }}
+                    />
+                    <span>
+                      {selectedFabricObj.name} · {selectedColorObj.name}
+                    </span>
+                  </div>
+                </div>
               </div>
               <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-grafite-suave">
                 {summaryText}

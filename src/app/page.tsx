@@ -3,10 +3,7 @@ import {
   ArrowRight,
   Award,
   Check,
-  Clock,
-  Layers,
   MessageCircle,
-  PackageCheck,
   PlayCircle,
   ShieldCheck,
   Smartphone,
@@ -15,6 +12,19 @@ import {
 import { Header } from '@/components/Header';
 import { Logo } from '@/components/Logo';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
+import {
+  CurtainArchPattern,
+  EditorialDivider,
+  HeroBackdrop,
+  OrganicWaveBackdrop,
+  UpholsteryPattern,
+} from '@/components/Decorations';
+import {
+  ArchitectBlueprintSvg,
+  BedroomComboSvg,
+  MeasureGuideSvg,
+  ModularExpressSvg,
+} from '@/components/Illustrations';
 import { fetchSiteSettings } from '@/lib/sanity';
 import { withBasePath } from '@/lib/utils';
 
@@ -41,7 +51,9 @@ export default async function HomePage() {
       <Header />
 
       {/* Hero */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pt-20">
+      <section className="relative overflow-hidden">
+        <HeroBackdrop />
+        <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-12 sm:px-6 sm:pt-20">
         <div className="grid items-center gap-10 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <div className="inline-flex items-center gap-2 rounded-full border border-areia-borda bg-white px-3.5 py-1.5 text-xs font-medium text-grafite-suave">
@@ -98,6 +110,7 @@ export default async function HomePage() {
             </div>
           </div>
         </div>
+        </div>
       </section>
 
       {/* Para quem é */}
@@ -112,21 +125,21 @@ export default async function HomePage() {
 
           <div className="grid gap-5 md:grid-cols-3">
             <div className="rounded-2xl border border-areia-borda bg-areia-linho/60 p-6">
-              <PackageCheck className="h-6 w-6 text-madeira" />
+              <BedroomComboSvg />
               <h3 className="mt-4 font-serif text-xl font-semibold">Mudança ou Reforma</h3>
               <p className="mt-2 text-sm leading-relaxed text-grafite-suave">
                 Combo completo de cabeceira + cortina com harmonia de tecidos e instalação em visita única.
               </p>
             </div>
             <div className="rounded-2xl border border-areia-borda bg-areia-linho/60 p-6">
-              <Clock className="h-6 w-6 text-madeira" />
+              <ModularExpressSvg />
               <h3 className="mt-4 font-serif text-xl font-semibold">Renovação Rápida</h3>
               <p className="mt-2 text-sm leading-relaxed text-grafite-suave">
                 Cabeceira modular slim, Linha Express ou revitalização com prazo reduzido e sem sujeira.
               </p>
             </div>
             <div className="rounded-2xl border border-areia-borda bg-areia-linho/60 p-6">
-              <Layers className="h-6 w-6 text-madeira" />
+              <ArchitectBlueprintSvg />
               <h3 className="mt-4 font-serif text-xl font-semibold">Arquitetos e Designers</h3>
               <p className="mt-2 text-sm leading-relaxed text-grafite-suave">
                 Suporte técnico direto, envio de amostras físicas e execução fiel às medidas do projeto.
@@ -180,14 +193,20 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <EditorialDivider />
+
       {/* Fluxo de Pré-Atendimento Guiado */}
-      <section id="pre-orcamento" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-        <PreServiceFlow />
+      <section id="pre-orcamento" className="relative overflow-hidden py-16">
+        <UpholsteryPattern />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+          <PreServiceFlow />
+        </div>
       </section>
 
       {/* Como Medir + Apps AR + Vídeos */}
-      <section id="como-medir" className="border-y border-areia-borda bg-areia-suave/60 py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section id="como-medir" className="relative overflow-hidden border-y border-areia-borda bg-areia-suave/60 py-16">
+        <OrganicWaveBackdrop />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="grid gap-8 lg:grid-cols-2 lg:items-center">
             <div className="space-y-4">
               <p className="text-xs font-semibold uppercase tracking-widest text-madeira">
@@ -222,17 +241,20 @@ export default async function HomePage() {
               </div>
             </div>
 
-            <div className="rounded-3xl border border-areia-borda bg-white p-6 shadow-sm">
-              <div className="flex aspect-video flex-col items-center justify-center rounded-2xl bg-grafite-noturno/95 p-6 text-center text-white">
-                <PlayCircle className="h-12 w-12 text-esmeralda" />
-                <p className="mt-3 font-serif text-lg font-medium">
-                  Vídeo Guia (1 min): Largura, Altura & Tomadas
-                </p>
-                <p className="mt-1 max-w-sm text-xs text-areia-suave/80">
-                  Mostramos exatamente de qual ponto medir até onde encostar a trena e como registrar a textura dos tecidos.
-                </p>
+            <div className="space-y-4 rounded-3xl border border-areia-borda bg-white p-6 shadow-sm">
+              <MeasureGuideSvg />
+              <div className="flex items-center gap-3 rounded-2xl bg-grafite-noturno p-4 text-white">
+                <PlayCircle className="h-8 w-8 shrink-0 text-esmeralda" />
+                <div>
+                  <p className="font-serif text-sm font-medium">
+                    Vídeo Guia (1 min): Largura, Altura & Tomadas
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-areia-suave/80">
+                    Mostramos exatamente de qual ponto medir e como registrar a textura dos tecidos.
+                  </p>
+                </div>
               </div>
-              <div className="mt-4 flex items-center justify-between text-xs text-grafite-suave">
+              <div className="flex items-center justify-between text-xs text-grafite-suave">
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-4 w-4 text-esmeralda" />
                   Kit de Amostras Físicas disponível (valor descontado no pedido)
@@ -244,7 +266,9 @@ export default async function HomePage() {
       </section>
 
       {/* Combos e Linhas */}
-      <section id="combos" className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+      <section id="combos" className="relative overflow-hidden py-16">
+        <CurtainArchPattern />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-madeira">Portfólio</p>
@@ -298,11 +322,13 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
+        </div>
       </section>
 
       {/* Avaliações */}
-      <section id="avaliacoes" className="border-t border-areia-borda bg-white/80 py-16">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <section id="avaliacoes" className="relative overflow-hidden border-t border-areia-borda bg-white/80 py-16">
+        <OrganicWaveBackdrop />
+        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
           <div className="mb-8 max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-widest text-madeira">Prova Real</p>
             <h2 className="mt-1 font-serif text-3xl font-semibold text-grafite-noturno">
