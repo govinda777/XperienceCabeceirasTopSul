@@ -36,6 +36,7 @@ jobs:
       - name: Build static site for GitHub Pages
         env:
           GITHUB_PAGES: 'true'
+          NEXT_PUBLIC_BASE_PATH: '/XperienceCabeceirasTopSul'
         run: npm run build
 
       - name: Add .nojekyll

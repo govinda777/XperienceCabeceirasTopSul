@@ -7,7 +7,6 @@ const nextConfig = {
     ? {
         output: 'export',
         basePath: '/XperienceCabeceirasTopSul',
-        assetPrefix: '/XperienceCabeceirasTopSul/',
         trailingSlash: true,
       }
     : {}),

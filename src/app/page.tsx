@@ -16,6 +16,7 @@ import { Header } from '@/components/Header';
 import { Logo } from '@/components/Logo';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
 import { fetchSiteSettings } from '@/lib/sanity';
+import { withBasePath } from '@/lib/utils';
 
 const REVIEWS = [
   {
@@ -78,7 +79,7 @@ export default async function HomePage() {
             <div className="overflow-hidden rounded-3xl border border-areia-borda bg-white p-3 shadow-sm">
               <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl">
                 <Image
-                  src={settings.heroImageUrl}
+                  src={withBasePath(settings.heroImageUrl)}
                   alt={settings.heroCaption}
                   fill
                   priority
@@ -159,7 +160,7 @@ export default async function HomePage() {
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden">
                 <Image
-                  src={item.imageUrl}
+                  src={withBasePath(item.imageUrl)}
                   alt={item.title}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -265,7 +266,7 @@ export default async function HomePage() {
               <div>
                 <div className="relative aspect-[4/3] w-full overflow-hidden">
                   <Image
-                    src={combo.imageUrl}
+                    src={withBasePath(combo.imageUrl)}
                     alt={combo.title}
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
