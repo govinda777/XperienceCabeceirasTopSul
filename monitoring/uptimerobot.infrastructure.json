@@ -1,0 +1,39 @@
+{
+  "provider": "uptimerobot",
+  "apiVersion": "v2",
+  "defaultIntervalSeconds": 300,
+  "defaultType": 1,
+  "monitors": [
+    {
+      "key": "home",
+      "friendlyName": "Cabeceiras Top Sul - Vitrine (/)",
+      "path": "/",
+      "keyword": "Cabeceiras Top Sul"
+    },
+    {
+      "key": "pre-orcamento",
+      "friendlyName": "Cabeceiras Top Sul - Pré-Orçamento",
+      "path": "/#pre-orcamento"
+    },
+    {
+      "key": "meus-pedidos",
+      "friendlyName": "Cabeceiras Top Sul - Área do Cliente (/meus-pedidos)",
+      "path": "/meus-pedidos"
+    },
+    {
+      "key": "interno",
+      "friendlyName": "Cabeceiras Top Sul - Painel Interno (/interno)",
+      "path": "/interno"
+    },
+    {
+      "key": "studio",
+      "friendlyName": "Cabeceiras Top Sul - Sanity Studio (/studio)",
+      "path": "/studio"
+    },
+    {
+      "key": "github-pages",
+      "friendlyName": "Cabeceiras Top Sul - Vitrine GitHub Pages",
+      "absoluteUrl": "https://govinda777.github.io/XperienceCabeceirasTopSul/"
+    }
+  ]
+}

@@ -1,9 +1,11 @@
 # Modelo de Dados, Entidade-Relacionamento (ER) e Isolamento (Neon + Sanity)
 
+> Referência arquitetural: [ADR-0001 — Modelo ER Normalizado, RLS e RBAC](./adr/0001-modelo-er-normalizado-rls-e-rbac.md)
+
 Este documento apresenta a arquitetura de dados do projeto **Xperience Cabeceiras Top Sul**, separando claramente:
-- **Sanity CMS (Público / Editorial):** conteúdo do site, SEO, catálogo de produtos e fotos (`cdn.sanity.io`).
-- **Neon Postgres (Privado / Transacional):** usuários, roles, pedidos do Kanban e agendamentos de entrega/instalação.
-- **thirdweb SDK v5 (Autenticação):** login de clientes (`/meus-pedidos`) e equipe (`/interno`).
+- **Sanity CMS (Público / Editorial — `/studio`):** conteúdo do site, SEO, textos, catálogo visual e fotos (`cdn.sanity.io`).
+- **Neon Postgres (Privado / Transacional):** usuários, roles, catálogo técnico (`products` e `product_bundles`), pedidos (`orders` e `order_items`) e agendamentos de entrega/instalação.
+- **thirdweb SDK v5 (Autenticação):** login obrigatório antes do envio do pré-orçamento no WhatsApp e acesso às áreas logadas (`/meus-pedidos` e `/interno`).
 
 ---
 
@@ -11,16 +13,20 @@ Este documento apresenta a arquitetura de dados do projeto **Xperience Cabeceira
 
 ```mermaid
 erDiagram
-    %% ===== SANITY CMS (CONTEÚDO & SEO - DATASET PÚBLICO) =====
+    %% ===== SANITY CMS (CONTEÚDO, CATÁLOGO & SEO - DATASET PÚBLICO) =====
     SITE_SETTINGS ||--o{ GALLERY_PROJECT : "contém"
     SITE_SETTINGS ||--o{ COMBO_OFFER : "contém"
+    COMBO_OFFER }o--|{ PRODUCT : "agrupa produtos"
     SITE_SETTINGS }o--o| SANITY_IMAGE_ASSET : "heroImage / ogImage"
     GALLERY_PROJECT }o--|| SANITY_IMAGE_ASSET : "image"
     COMBO_OFFER }o--|| SANITY_IMAGE_ASSET : "image"
 
     %% ===== NEON POSTGRES (DADOS PRIVADOS & TRANSACIONAIS) =====
-    USERS ||--o{ ORDERS : "acompanha seus pedidos (customer_id)"
-    USERS ||--o{ ORDERS : "gerencia no Kanban (team/admin)"
+    USERS ||--o{ ORDERS : "cliente (customer_id)"
+    USERS ||--o{ ORDERS : "colaborador responsavel (assigned_to)"
+    ORDERS ||--|{ ORDER_ITEMS : "contém cópia (snapshot)"
+    PRODUCT }o..o{ ORDER_ITEMS : "ref lógica (sanity_product_id)"
+    COMBO_OFFER }o..o{ ORDER_ITEMS : "ref lógica opcional (sanity_bundle_id)"
     ORDERS }o--|| ROUTE_GROUP : "agrupado por data + zona"
 
     SITE_SETTINGS {
@@ -81,25 +87,42 @@ erDiagram
 
     ORDERS {
         uuid id PK "Neon Postgres: ID do lead/pedido"
-        uuid customer_id FK "Ref -> users.id (preenchido ao virar pedido)"
-        text sanity_product_id "Ref lógica opcional -> Sanity product._id"
+        uuid customer_id FK "Ref -> users.id (vinculado no pré-orçamento)"
+        uuid assigned_to FK "Ref -> users.id (colaborador responsável)"
         text record_type "lead | order (lead vira pedido ao aprovar)"
+        timestamptz converted_at "Data da conversão lead -> order"
         text payment_status "pending | partial | paid | refunded"
         text customer_name "Nome do cliente"
         text phone "WhatsApp / Telefone"
         text profile "reforma_completa | renovacao_rapida | arquiteto_designer"
         text stage "prospeccao | orcamento_aprovado | fabricacao | logistica_instalacao | concluido"
         text fabrication_substage "corte_marcenaria | estofamento | acabamento | checklist_qualidade"
-        text product_summary "Resumo do produto/combo"
-        text bed_size "Tamanho da cama / parede"
-        text fabric_choice "Tecido e cor"
-        boolean has_outlets "Possui tomadas/interruptores"
+        text address_street "Logradouro da entrega/instalação"
+        text address_number "Número"
+        text address_complement "Complemento / Apto"
         text neighborhood "Bairro"
+        text city "Cidade"
+        text state "UF"
+        text zip_code "CEP"
         text region_zone "Zona Sul | Zona Oeste | Centro | Zona Leste | Zona Norte | Grande SP"
-        date scheduled_date "Data agendada"
+        date scheduled_date "Data agendada de entrega/instalação"
         text scheduled_period "manha | tarde | noite"
         text notes "Observações técnicas internas"
         timestamptz created_at "Data de criação"
+    }
+
+    ORDER_ITEMS {
+        uuid id PK "Neon Postgres: snapshot imutável do item"
+        uuid order_id FK "Ref -> orders.id"
+        text sanity_product_id "Ref lógica -> Sanity product._id"
+        text sanity_bundle_id "Ref lógica opcional -> Sanity combo"
+        text product_sku "Cópia SKU no momento do pedido"
+        text product_name "Cópia nome do produto"
+        text product_category "Cópia categoria"
+        text product_tier "Cópia linha (start | intermediaria | sofisticacao)"
+        numeric unit_price "Cópia preço unitário congelado (R$)"
+        integer quantity "Quantidade"
+        jsonb specifications "Cópia medidas, tecido, cor e tomadas"
     }
 
     ROUTE_GROUP {
@@ -122,27 +145,37 @@ Para garantir de forma **simples e segura** que um cliente **nunca veja o pedido
 
 2. **Autorização por Role (O que você pode fazer? — Next.js Server):**
    - O servidor busca o usuário na tabela `users` do **Neon Postgres** pelo `thirdweb_address`.
-   - Se `role === 'customer'`: a consulta SQL filtra obrigatoriamente por **`WHERE customer_id = currentUser.id`**. Mesmo que alguém tente alterar o ID na URL, o servidor só retorna pedidos cujo `customer_id` pertence ao usuário logado.
-   - Se `role === 'team'` ou `'admin'`: o acesso ao Kanban completo (`/interno`) e à atualização de etapas/rotas é liberado.
+   - Qualquer `role` enviado pelo navegador (ex.: `?role=team`) é **ignorado** se não corresponder ao papel real em `users`.
+   - Se `role === 'customer'`: a consulta SQL filtra obrigatoriamente por `record_type = 'order'` e `customer_id = currentUser.id`, e mutações (`PATCH /api/orders`) retornam **HTTP 403**.
+   - Se `role === 'team'` ou `'admin'`: o acesso ao Kanban completo (`/interno`), leads e atualização de etapas/rotas é liberado.
 
 3. **Trava no Banco de Dados (Row-Level Security — `RLS` no Neon Postgres):**
-   - Além do filtro na API, o **Neon Postgres** permite ativar **Row-Level Security (RLS)** diretamente na tabela `orders`, bloqueando qualquer leitura cruzada no nível do próprio banco:
+   - Antes de executar queries privadas, o servidor injeta `SET LOCAL app.current_role` e `SET LOCAL app.current_user_id` na transação SQL.
+   - O **Neon Postgres** aplica **RLS** nas tabelas `users`, `orders` e `order_items`, bloqueando qualquer leitura ou escrita cruzada no nível do próprio banco:
      ```sql
      ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+     ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 
      CREATE POLICY customer_own_orders ON orders
        FOR SELECT
-       USING (customer_id = current_setting('app.current_user_id')::uuid);
+       USING (
+         current_setting('app.current_role', true) IN ('team', 'admin')
+         OR (
+           current_setting('app.current_role', true) = 'customer'
+           AND record_type = 'order'
+           AND customer_id::text = current_setting('app.current_user_id', true)
+         )
+       );
      ```
 
 ---
 
 ## 3. Mini CRM & Visibilidade do Kanban (Equipe vs. Cliente)
 
-1. **Captura automática do Lead (Clique no WhatsApp):**
-   - Toda vez que o visitante clica em **"Enviar Pré-Orçamento no WhatsApp"** no fluxo guiado, os dados preenchidos são gravados automaticamente como um novo registro na tabela `orders` (`record_type = 'lead'`, `stage = 'prospeccao'`) no **Neon Postgres**, antes de abrir o WhatsApp.
+1. **Captura automática do Lead (Login obrigatório + Clique no WhatsApp):**
+   - No passo final do pré-orçamento (`PreServiceFlow.tsx`), o envio pelo WhatsApp exige login prévio (`thirdweb` ou conta demo). Ao clicar em **"Enviar Pré-Orçamento no WhatsApp"**, o registro já nasce em `orders` vinculado ao `customer_id` do usuário autenticado (`record_type = 'lead'`, `stage = 'prospeccao'`) e com seus itens normalizados em `order_items` (`product_id` e `bundle_id` opcional quando for combo).
 2. **Conversão de Lead em Pedido + Pagamento:**
-   - Na área logada da equipe (`/interno`), a fábrica visualiza os leads no Mini CRM, registra o avanço do pagamento (`payment_status`) e, ao aprovar o orçamento, converte o registro para `record_type = 'order'`, vinculando o `customer_id`.
+   - Na área logada da equipe (`/interno`), a fábrica visualiza os leads no Mini CRM, registra o avanço do pagamento (`payment_status`) e, ao aprovar o orçamento, converte o registro para `record_type = 'order'`, preenchendo `assigned_to` (colaborador responsável) e `converted_at`.
 3. **Mesmo Kanban, Visibilidade Filtrada por Papel:**
 
 | Coluna / Informação | Equipe / Fábrica (`/interno`) | Cliente (`/meus-pedidos`) |

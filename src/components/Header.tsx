@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 
 export function Header() {
@@ -33,8 +33,8 @@ export function Header() {
             href="#pre-orcamento"
             className="inline-flex items-center gap-2 rounded-full bg-esmeralda px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover sm:text-sm"
           >
-            <MessageCircle className="h-4 w-4" />
-            <span>Falar no WhatsApp</span>
+            <Sparkles className="h-4 w-4" />
+            <span>Fazer Pré-Orçamento</span>
           </a>
         </div>
       </div>

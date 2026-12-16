@@ -13,11 +13,24 @@
 
 | Recurso | Descrição | Link / Arquivo |
 | :--- | :--- | :--- |
+| **Vitrine Estática (GitHub Pages)** | Preview público estático publicado via GitHub Actions | [https://govinda777.github.io/XperienceCabeceirasTopSul/](https://govinda777.github.io/XperienceCabeceirasTopSul/) |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
-| **Guia de Setup (Open Source)** | Passo a passo de Sanity (IaC + Seed), thirdweb e Vercel | [docs/SETUP.md](docs/SETUP.md) |
-| **Modelo de Dados (ER)** | Diagrama Entidade-Relacionamento e origem dos dados | [docs/MODELO_DADOS_ER.md](docs/MODELO_DADOS_ER.md) |
+| **Guia de Setup (Open Source)** | Passo a passo de Neon, Sanity (IaC + Seed), thirdweb e Go-Live na Vercel | [docs/SETUP.md](docs/SETUP.md) |
+| **Modelo de Dados (ER)** | Diagrama Entidade-Relacionamento, snapshot e RLS | [docs/MODELO_DADOS_ER.md](docs/MODELO_DADOS_ER.md) |
+| **ADR-0001** | Decisão arquitetural: Sanity + Neon, snapshot, RBAC/RLS e BDD | [docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md](docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md) |
+| **Guia de Arquitetura & BDD** | Consolidação das jornadas BDD, RBAC/RLS e comandos | [docs/GUIA_ARQUITETURA_E_TESTES.md](docs/GUIA_ARQUITETURA_E_TESTES.md) |
 | **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |
 | **NotebookLM** | Base estratégica, dados da empresa e diretrizes do projeto | [Abrir Notebook da Top Sul Cabeceiras](https://notebook.google.com/notebook/7fbdff41-16e4-4b4c-9640-b6973bde4ce7) |
+
+## URLs e Rotas da Aplicação
+
+| Rota | Público-Alvo | Descrição | URL Local |
+| :--- | :--- | :--- | :--- |
+| **`/`** | Visitantes e Clientes | Vitrine principal, portfólio real, combos e guia de medição | `http://localhost:3000/` |
+| **`/#pre-orcamento`** | Clientes (login obrigatório) | Fluxo guiado de pré-orçamento com gravação de `lead` + WhatsApp | `http://localhost:3000/#pre-orcamento` |
+| **`/meus-pedidos`** | Clientes (`customer`) | Acompanhamento isolado do pedido (sem colunas internas) | `http://localhost:3000/meus-pedidos` |
+| **`/interno`** | Colaboradores (`team` / `admin`) | Mini CRM de leads, Kanban de fábrica e cálculo de rotas | `http://localhost:3000/interno` |
+| **`/studio`** | Administradores (`admin`) | Painel editorial Sanity CMS (SEO, fotos, textos e catálogo) | `http://localhost:3000/studio` |
 
 ---
 

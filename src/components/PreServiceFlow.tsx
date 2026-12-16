@@ -1,16 +1,21 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Lock,
   MessageCircle,
   PlugZap,
   Ruler,
   Sparkles,
 } from 'lucide-react';
+import { ConnectButton, useActiveAccount } from 'thirdweb/react';
+import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
+import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import { buildWhatsAppUrl, cn, withBasePath } from '@/lib/utils';
 
 type ProfileOption = 'Mudança ou Reforma Completa' | 'Renovação Rápida da Cama' | 'Arquiteto ou Designer';
@@ -96,7 +101,26 @@ export function PreServiceFlow() {
   const [neighborhood, setNeighborhood] = useState('');
   const [zone, setZone] = useState('Zona Sul');
   const [customerName, setCustomerName] = useState('');
+  const [customerNotes, setCustomerNotes] = useState('');
   const [leadSaved, setLeadSaved] = useState(false);
+  const activeAccount = useActiveAccount();
+  const [session, setSession] = useState<ClientSessionInfo | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    async function syncSession() {
+      if (activeAccount?.address) {
+        const resolved = await fetchSessionRole(activeAccount.address, customerName || undefined);
+        if (active) setSession(resolved);
+        return;
+      }
+      if (active) setSession(null);
+    }
+    syncSession();
+    return () => {
+      active = false;
+    };
+  }, [activeAccount?.address, customerName]);
 
   const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
   const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];
@@ -115,7 +139,9 @@ export function PreServiceFlow() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerName: customerName || 'Visitante do Site',
+          customerId: session?.id,
+          thirdwebAddress: session?.address,
+          customerName: customerName || session?.name || 'Visitante do Site',
           profile: profileMap[profile],
           productSummary: `${materialLine}${wantCurtainCombo ? ' + Combo Quarto Pronto' : ''}`,
           bedSize: `${bedSize}${wallWidth ? ` · Parede ${wallWidth} cm` : ''}`,
@@ -123,7 +149,12 @@ export function PreServiceFlow() {
           hasOutlets: hasOutlets === 'Sim',
           neighborhood: neighborhood || 'A informar',
           regionZone: zone,
-          notes: wantSampleKit ? 'Solicitou Kit de Amostras Físicas' : undefined,
+          notes: [
+            wantSampleKit ? 'Solicitou Kit de Amostras Físicas' : '',
+            customerNotes.trim(),
+          ]
+            .filter(Boolean)
+            .join(' | ') || undefined,
         }),
       });
       setLeadSaved(true);
@@ -145,11 +176,50 @@ export function PreServiceFlow() {
     `*Combo Cabeceira + Cortina:* ${wantCurtainCombo ? 'Sim, quero avaliar' : 'Somente cabeceira'}`,
     `*Kit de Amostras Físicas:* ${wantSampleKit ? 'Tenho interesse' : 'Não precisa agora'}`,
     `*Região / Bairro:* ${neighborhood || 'A informar'} (${zone})`,
+    ...(customerNotes.trim() ? [`*Observações:* ${customerNotes.trim()}`] : []),
     '',
     'Vou enviar também a foto da minha parede inteira com a cama no lugar!',
   ].join('\n');
 
   const whatsappUrl = buildWhatsAppUrl(summaryText);
+
+  if (!session) {
+    return (
+      <div className="rounded-3xl border border-areia-borda bg-white p-8 text-center shadow-sm sm:p-10">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-esmeralda-claro text-esmeralda">
+          <Lock className="h-6 w-6" />
+        </div>
+        <h3 className="mt-4 font-serif text-2xl font-semibold text-grafite-noturno">
+          Entre com seu e-mail para iniciar o Pré-Orçamento
+        </h3>
+        <p className="mx-auto mt-2 max-w-md text-sm text-grafite-suave">
+          Ao entrar com seu e-mail pela <strong>thirdweb</strong>, seu pré-orçamento fica salvo na
+          sua conta para você acompanhar a fabricação e a instalação em tempo real.
+        </p>
+
+        <div className="mt-6 flex flex-col items-center gap-3">
+          {isThirdwebConfigured && thirdwebClient ? (
+            <ConnectButton
+              client={thirdwebClient}
+              wallets={thirdwebWallets}
+              theme="light"
+              connectButton={{ label: 'Entrar com E-mail para Iniciar' }}
+              connectModal={{
+                title: 'Cabeceiras Top Sul — Entrar',
+                size: 'compact',
+              }}
+            />
+          ) : (
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+              Autenticação <strong>thirdweb</strong> não configurada. Defina{' '}
+              <code>NEXT_PUBLIC_THIRDWEB_CLIENT_ID</code> no <code>.env.local</code> para habilitar
+              o login por e-mail.
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-3xl border border-areia-borda bg-white p-6 shadow-sm sm:p-8">
@@ -488,6 +558,19 @@ export function PreServiceFlow() {
                 Tenho interesse no <strong>Kit de Amostras Físicas</strong> (descontado no pedido)
               </label>
             </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-grafite-suave">
+                Observações adicionais (opcional)
+              </label>
+              <textarea
+                rows={3}
+                value={customerNotes}
+                onChange={(e) => setCustomerNotes(e.target.value)}
+                placeholder="Ex: Parede com moldura/gesso, preferência de entrega aos sábados, dúvidas sobre tecido..."
+                className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3.5 py-2 text-sm outline-none focus:border-esmeralda"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col justify-between rounded-2xl border border-areia-borda bg-areia-linho p-4">
@@ -523,16 +606,32 @@ export function PreServiceFlow() {
               </pre>
             </div>
 
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleCaptureLead}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-esmeralda px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
-            >
-              <MessageCircle className="h-4 w-4" />
-              <span>{leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}</span>
-            </a>
+              <div className="mt-4 space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-esmeralda/30 bg-esmeralda-claro/60 px-3 py-2 text-xs text-grafite-noturno">
+                  <span>
+                    Conectado como <strong>{session.name}</strong> (
+                    {session.isCollaborator ? 'Colaborador' : 'Cliente'})
+                  </span>
+                  <Link
+                    href={session.isCollaborator ? '/interno' : '/meus-pedidos'}
+                    className="font-medium text-esmeralda underline"
+                  >
+                    {session.isCollaborator ? 'Ir ao Kanban' : 'Meus Pedidos'}
+                  </Link>
+                </div>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleCaptureLead}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-esmeralda px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  <span>
+                    {leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}
+                  </span>
+                </a>
+              </div>
           </div>
         </div>
       )}

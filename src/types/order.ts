@@ -25,9 +25,25 @@ export type RegionZone =
 
 export type SchedulePeriod = 'manha' | 'tarde' | 'noite';
 
+export interface OrderItemSnapshot {
+  id: string;
+  orderId: string;
+  sanityProductId: string;
+  sanityBundleId?: string;
+  productSku: string;
+  productName: string;
+  productCategory: string;
+  productTier: string;
+  unitPrice: number;
+  quantity: number;
+  specifications: Record<string, string | number | boolean>;
+}
+
 export interface KanbanOrder {
   _id: string;
   customerId?: string;
+  assignedTo?: string;
+  convertedAt?: string;
   recordType: RecordType;
   paymentStatus: PaymentStatus;
   customerName: string;
@@ -39,11 +55,18 @@ export interface KanbanOrder {
   bedSize: string;
   fabricChoice: string;
   hasOutlets: boolean;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressComplement?: string;
   neighborhood: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
   regionZone: RegionZone;
   scheduledDate?: string;
   scheduledPeriod?: SchedulePeriod;
   notes?: string;
+  items?: OrderItemSnapshot[];
 }
 
 export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {

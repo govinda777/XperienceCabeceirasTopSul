@@ -45,7 +45,13 @@ const ZONE_DISTANCE_ESTIMATE_KM: Record<RegionZone, number> = {
   'Grande SP': 32,
 };
 
-export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] }) {
+export function KanbanBoard({
+  initialOrders,
+  actorAddress,
+}: {
+  initialOrders: KanbanOrder[];
+  actorAddress: string;
+}) {
   const [orders, setOrders] = useState<KanbanOrder[]>(initialOrders);
   const [showNewForm, setShowNewForm] = useState(false);
   const [newName, setNewName] = useState('');
@@ -55,7 +61,9 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
   const [newZone, setNewZone] = useState<RegionZone>('Zona Sul');
 
   useEffect(() => {
-    fetch('/api/orders?role=team')
+    fetch(`/api/orders?role=team&actorAddress=${encodeURIComponent(actorAddress)}`, {
+      headers: { 'x-user-address': actorAddress },
+    })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data?.orders)) {
@@ -63,14 +71,17 @@ export function KanbanBoard({ initialOrders }: { initialOrders: KanbanOrder[] })
         }
       })
       .catch(() => {});
-  }, []);
+  }, [actorAddress]);
 
   async function persistPatch(id: string, patch: Partial<KanbanOrder>) {
     try {
       await fetch('/api/orders', {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, patch }),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-address': actorAddress,
+        },
+        body: JSON.stringify({ id, actorAddress, patch }),
       });
     } catch {
       // Mantém estado otimista

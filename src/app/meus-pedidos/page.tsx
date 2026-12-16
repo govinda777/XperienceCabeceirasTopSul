@@ -11,7 +11,9 @@ import {
   Package,
   ShieldCheck,
 } from 'lucide-react';
-import { thirdwebClient, isThirdwebConfigured } from '@/lib/thirdweb';
+import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
+import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
+import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import {
   CUSTOMER_VISIBLE_STAGES,
   FABRICATION_SUBSTAGES,
@@ -23,21 +25,49 @@ import { cn } from '@/lib/utils';
 
 export default function MyOrdersPage() {
   const account = useActiveAccount();
-  const [demoCustomerId, setDemoCustomerId] = useState<string | null>(null);
+  const [session, setSession] = useState<ClientSessionInfo | null>(null);
   const [orders, setOrders] = useState<KanbanOrder[]>([]);
 
-  const activeCustomerId = account?.address || demoCustomerId;
+  useEffect(() => {
+    let active = true;
+    async function syncSession() {
+      if (account?.address) {
+        const resolved = await fetchSessionRole(account.address);
+        if (active) setSession(resolved);
+        return;
+      }
+      if (active) setSession(null);
+    }
+    syncSession();
+    return () => {
+      active = false;
+    };
+  }, [account?.address]);
+
+  const activeCustomerId = session?.id || null;
 
   useEffect(() => {
     if (!activeCustomerId) return;
-    fetch(`/api/orders?role=customer&customerId=${encodeURIComponent(activeCustomerId)}`)
+    fetch(
+      `/api/orders?role=customer&customerId=${encodeURIComponent(activeCustomerId)}&actorAddress=${encodeURIComponent(activeCustomerId)}`,
+      { headers: { 'x-user-address': activeCustomerId } }
+    )
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data?.orders)) {
           setOrders(data.orders);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setOrders(
+          INITIAL_DEMO_ORDERS.filter(
+            (o) =>
+              o.recordType === 'order' &&
+              o.stage !== 'prospeccao' &&
+              o.customerId === activeCustomerId
+          )
+        );
+      });
   }, [activeCustomerId]);
 
   const publicStages = KANBAN_STAGES.filter((s) => CUSTOMER_VISIBLE_STAGES.includes(s.id));
@@ -64,14 +94,33 @@ export default function MyOrdersPage() {
             </div>
           </div>
 
-          {isThirdwebConfigured ? (
-            <ConnectButton client={thirdwebClient} theme="light" />
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda-claro px-3 py-1.5 text-xs font-medium text-esmeralda">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Acesso Isolado (Demo)
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {session?.isCollaborator && (
+              <Link
+                href="/interno"
+                className="rounded-full bg-madeira-claro px-3 py-1.5 text-xs font-medium text-madeira hover:bg-areia-suave"
+              >
+                Ir ao Painel Colaborador
+              </Link>
+            )}
+            {isThirdwebConfigured ? (
+              <ConnectButton
+                client={thirdwebClient}
+                wallets={thirdwebWallets}
+                theme="light"
+                connectButton={{ label: 'Entrar com E-mail' }}
+                connectModal={{
+                  title: 'Meus Pedidos — Entrar',
+                  size: 'compact',
+                }}
+              />
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                thirdweb não configurado
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
@@ -91,24 +140,21 @@ export default function MyOrdersPage() {
 
             <div className="mt-6 flex flex-col items-center gap-3">
               {isThirdwebConfigured ? (
-                <ConnectButton client={thirdwebClient} theme="light" />
+                <ConnectButton
+                  client={thirdwebClient}
+                  wallets={thirdwebWallets}
+                  theme="light"
+                  connectButton={{ label: 'Entrar com E-mail' }}
+                  connectModal={{
+                    title: 'Meus Pedidos — Entrar',
+                    size: 'compact',
+                  }}
+                />
               ) : (
-                <div className="flex w-full flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setDemoCustomerId('demo-customer-1')}
-                    className="rounded-full bg-esmeralda px-5 py-2.5 text-xs font-semibold text-white hover:bg-esmeralda-hover"
-                  >
-                    Entrar como Cliente 1 (Carlos / Fernanda)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDemoCustomerId('demo-customer-2')}
-                    className="rounded-full border border-areia-borda bg-areia-linho px-5 py-2.5 text-xs font-semibold text-grafite-noturno hover:bg-areia-suave"
-                  >
-                    Entrar como Cliente 2 (Beatriz / Rafael)
-                  </button>
-                </div>
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                  Configure <code>NEXT_PUBLIC_THIRDWEB_CLIENT_ID</code> no{' '}
+                  <code>.env.local</code> para habilitar o login por e-mail via thirdweb.
+                </p>
               )}
             </div>
           </div>
@@ -123,15 +169,6 @@ export default function MyOrdersPage() {
                   Exibindo apenas os pedidos vinculados a <code>{activeCustomerId}</code>. Colunas internas da fábrica ficam ocultas.
                 </p>
               </div>
-              {!isThirdwebConfigured && (
-                <button
-                  type="button"
-                  onClick={() => setDemoCustomerId(null)}
-                  className="rounded-full border border-areia-borda px-3 py-1 text-xs font-medium text-grafite-suave hover:bg-areia-linho"
-                >
-                  Trocar cliente demo
-                </button>
-              )}
             </div>
 
             {orders.length === 0 ? (

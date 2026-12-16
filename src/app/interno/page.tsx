@@ -1,18 +1,41 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ConnectButton, useActiveAccount } from 'thirdweb/react';
-import { ArrowLeft, Lock, ShieldCheck } from 'lucide-react';
-import { thirdwebClient, isThirdwebConfigured } from '@/lib/thirdweb';
+import { ArrowLeft, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import { KanbanBoard } from '@/components/KanbanBoard';
+import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 
 export default function InternalPortalPage() {
   const account = useActiveAccount();
-  const [previewUnlocked, setPreviewUnlocked] = useState(false);
+  const [session, setSession] = useState<ClientSessionInfo | null>(null);
+  const [checkingRole, setCheckingRole] = useState(false);
 
-  const isAuthenticated = Boolean(account) || previewUnlocked;
+  useEffect(() => {
+    let active = true;
+    async function syncRole() {
+      if (account?.address) {
+        setCheckingRole(true);
+        try {
+          const resolved = await fetchSessionRole(account.address);
+          if (active) setSession(resolved);
+        } finally {
+          if (active) setCheckingRole(false);
+        }
+        return;
+      }
+      if (active) setSession(null);
+    }
+    syncRole();
+    return () => {
+      active = false;
+    };
+  }, [account?.address]);
+
+  const isCollaborator = Boolean(session?.isCollaborator);
 
   return (
     <div className="min-h-screen bg-areia-linho text-grafite-noturno">
@@ -31,27 +54,62 @@ export default function InternalPortalPage() {
                 Painel Interno · Cabeceiras Top Sul
               </h1>
               <p className="text-[11px] text-madeira">
-                Autenticação thirdweb + Kanban de Produção & Roteirização
+                Autenticação thirdweb + Validação de Perfil (Colaborador) + Kanban
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            {isThirdwebConfigured ? (
-              <ConnectButton client={thirdwebClient} theme="light" />
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-madeira-claro px-3 py-1.5 text-xs font-medium text-madeira">
+            {session && (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda-claro px-3 py-1.5 text-xs font-medium text-esmeralda">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                Modo Pré-visualização Local
+                {session.isCollaborator ? `Colaborador · ${session.name}` : `Cliente · ${session.name}`}
               </span>
             )}
+            {isThirdwebConfigured ? (
+              <ConnectButton
+                client={thirdwebClient}
+                wallets={thirdwebWallets}
+                theme="light"
+                connectButton={{ label: 'Entrar com E-mail' }}
+                connectModal={{
+                  title: 'Painel Interno — Equipe Top Sul',
+                  size: 'compact',
+                }}
+              />
+            ) : null}
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-        {isAuthenticated ? (
-          <KanbanBoard initialOrders={INITIAL_DEMO_ORDERS} />
+        {checkingRole ? (
+          <div className="mx-auto max-w-md rounded-3xl border border-areia-borda bg-white p-8 text-center text-sm text-grafite-suave shadow-sm">
+            Validando permissões de acesso...
+          </div>
+        ) : isCollaborator && session ? (
+          <KanbanBoard initialOrders={INITIAL_DEMO_ORDERS} actorAddress={session.address} />
+        ) : session && !session.isCollaborator ? (
+          <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+              <ShieldAlert className="h-6 w-6" />
+            </div>
+            <h2 className="mt-4 font-serif text-2xl font-semibold text-grafite-noturno">
+              Acesso exclusivo para Colaboradores
+            </h2>
+            <p className="mt-2 text-sm text-grafite-suave">
+              Sua conta (<code>{session.address}</code>) está identificada com o perfil{' '}
+              <strong>Cliente</strong>. Para acompanhar seu pedido, acesse a área do cliente.
+            </p>
+            <div className="mt-6 flex flex-col items-center gap-3">
+              <Link
+                href="/meus-pedidos"
+                className="inline-flex items-center justify-center rounded-full bg-esmeralda px-6 py-3 text-sm font-semibold text-white transition hover:bg-esmeralda-hover"
+              >
+                Ir para Meus Pedidos
+              </Link>
+            </div>
+          </div>
         ) : (
           <div className="mx-auto max-w-md rounded-3xl border border-areia-borda bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-areia-suave text-madeira">
@@ -61,24 +119,29 @@ export default function InternalPortalPage() {
               Área Restrita da Equipe
             </h2>
             <p className="mt-2 text-sm text-grafite-suave">
-              Conecte sua conta via <strong>thirdweb</strong> para acessar o Kanban completo de produção,
-              subetapas da fábrica e cálculo de rotas de instalação.
+              Conecte uma conta de <strong>colaborador</strong> via <strong>thirdweb</strong> para
+              acessar o Kanban completo de leads, ordens de serviço e cálculo de rotas.
             </p>
 
             <div className="mt-6 flex flex-col items-center gap-3">
-              {isThirdwebConfigured && <ConnectButton client={thirdwebClient} theme="light" />}
-              {!isThirdwebConfigured && (
-                <button
-                  type="button"
-                  onClick={() => setPreviewUnlocked(true)}
-                  className="inline-flex items-center justify-center rounded-full bg-esmeralda px-6 py-3 text-sm font-semibold text-white transition hover:bg-esmeralda-hover"
-                >
-                  Entrar no Modo Demonstração do Kanban
-                </button>
+              {isThirdwebConfigured ? (
+                <ConnectButton
+                  client={thirdwebClient}
+                  wallets={thirdwebWallets}
+                  theme="light"
+                  connectButton={{ label: 'Entrar com E-mail' }}
+                  connectModal={{
+                    title: 'Painel Interno — Equipe Top Sul',
+                    size: 'compact',
+                  }}
+                />
+              ) : (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                  Configure <code>NEXT_PUBLIC_THIRDWEB_CLIENT_ID</code> e{' '}
+                  <code>NEXT_PUBLIC_TEAM_ADDRESSES</code> no <code>.env.local</code> para habilitar
+                  o login real via thirdweb.
+                </p>
               )}
-              <p className="text-[11px] text-grafite-suave">
-                Configure <code>NEXT_PUBLIC_THIRDWEB_CLIENT_ID</code> no <code>.env.local</code> para login real.
-              </p>
             </div>
           </div>
         )}
