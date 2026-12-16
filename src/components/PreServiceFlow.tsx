@@ -1,7 +1,6 @@
 'use client';
 
 import Image from 'next/image';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import {
   CheckCircle2,
@@ -13,8 +12,8 @@ import {
   Ruler,
   Sparkles,
 } from 'lucide-react';
-import { ConnectButton, useActiveAccount } from 'thirdweb/react';
-import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
+import { ConnectButton, useActiveAccount, useProfiles } from 'thirdweb/react';
+import { isThirdwebConfigured, thirdwebChain, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import { buildWhatsAppUrl, cn, withBasePath } from '@/lib/utils';
 
@@ -100,17 +99,29 @@ export function PreServiceFlow() {
   const [wantSampleKit, setWantSampleKit] = useState(false);
   const [neighborhood, setNeighborhood] = useState('');
   const [zone, setZone] = useState('Zona Sul');
-  const [customerName, setCustomerName] = useState('');
   const [customerNotes, setCustomerNotes] = useState('');
   const [leadSaved, setLeadSaved] = useState(false);
   const activeAccount = useActiveAccount();
+  const { data: profiles } = useProfiles({ client: thirdwebClient });
+  const profileDetails = profiles?.[0]?.details as
+    | { name?: string; givenName?: string; email?: string }
+    | undefined;
+  const userEmail =
+    profiles?.find((p) => 'email' in (p.details || {}))?.details?.email || null;
+  const userDisplayName =
+    profileDetails?.name ||
+    profileDetails?.givenName ||
+    (userEmail ? userEmail.split('@')[0] : null);
   const [session, setSession] = useState<ClientSessionInfo | null>(null);
 
   useEffect(() => {
     let active = true;
     async function syncSession() {
       if (activeAccount?.address) {
-        const resolved = await fetchSessionRole(activeAccount.address, customerName || undefined);
+        const resolved = await fetchSessionRole(
+          activeAccount.address,
+          userDisplayName || undefined
+        );
         if (active) setSession(resolved);
         return;
       }
@@ -120,7 +131,7 @@ export function PreServiceFlow() {
     return () => {
       active = false;
     };
-  }, [activeAccount?.address, customerName]);
+  }, [activeAccount?.address, userDisplayName]);
 
   const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
   const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];
@@ -141,7 +152,7 @@ export function PreServiceFlow() {
         body: JSON.stringify({
           customerId: session?.id,
           thirdwebAddress: session?.address,
-          customerName: customerName || session?.name || 'Visitante do Site',
+          customerName: userDisplayName || session?.name || 'Cliente Top Sul',
           profile: profileMap[profile],
           productSummary: `${materialLine}${wantCurtainCombo ? ' + Combo Quarto Pronto' : ''}`,
           bedSize: `${bedSize}${wallWidth ? ` · Parede ${wallWidth} cm` : ''}`,
@@ -166,7 +177,7 @@ export function PreServiceFlow() {
   const summaryText = [
     'Olá, equipe Cabeceiras Top Sul! Fiz meu pré-atendimento pelo site:',
     '',
-    `*Nome:* ${customerName || 'Não informado'}`,
+    `*Nome:* ${userDisplayName || session?.name || 'Cliente Top Sul'}`,
     `*Objetivo:* ${profile}`,
     `*Tamanho da cama:* ${bedSize}`,
     `*Largura estimada da parede:* ${wallWidth ? `${wallWidth} cm` : 'A confirmar'}`,
@@ -198,12 +209,19 @@ export function PreServiceFlow() {
         </p>
 
         <div className="mt-6 flex flex-col items-center gap-3">
-          {isThirdwebConfigured && thirdwebClient ? (
+          {activeAccount ? (
+            <p className="text-xs font-medium text-esmeralda">Carregando sua conta...</p>
+          ) : isThirdwebConfigured && thirdwebClient ? (
             <ConnectButton
               client={thirdwebClient}
+              chain={thirdwebChain}
               wallets={thirdwebWallets}
               theme="light"
-              connectButton={{ label: 'Entrar com E-mail para Iniciar' }}
+              connectButton={{
+                label: 'Entrar com E-mail para Iniciar',
+                className:
+                  '!rounded-full !bg-esmeralda !px-6 !py-3 !text-sm !font-semibold !text-white !shadow-sm hover:!bg-esmeralda-hover',
+              }}
               connectModal={{
                 title: 'Cabeceiras Top Sul — Entrar',
                 size: 'compact',
@@ -494,27 +512,15 @@ export function PreServiceFlow() {
             <p className="text-sm font-medium text-grafite-noturno">
               4. Região de atendimento e opcionais
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-grafite-suave">Seu nome</label>
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Ex: Mariana"
-                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3.5 py-2 text-sm outline-none focus:border-esmeralda"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-grafite-suave">Bairro (SP)</label>
-                <input
-                  type="text"
-                  value={neighborhood}
-                  onChange={(e) => setNeighborhood(e.target.value)}
-                  placeholder="Ex: Moema"
-                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3.5 py-2 text-sm outline-none focus:border-esmeralda"
-                />
-              </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-grafite-suave">Bairro (SP)</label>
+              <input
+                type="text"
+                value={neighborhood}
+                onChange={(e) => setNeighborhood(e.target.value)}
+                placeholder="Ex: Moema"
+                className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3.5 py-2 text-sm outline-none focus:border-esmeralda"
+              />
             </div>
 
             <div>
@@ -606,32 +612,18 @@ export function PreServiceFlow() {
               </pre>
             </div>
 
-              <div className="mt-4 space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-esmeralda/30 bg-esmeralda-claro/60 px-3 py-2 text-xs text-grafite-noturno">
-                  <span>
-                    Conectado como <strong>{session.name}</strong> (
-                    {session.isCollaborator ? 'Colaborador' : 'Cliente'})
-                  </span>
-                  <Link
-                    href={session.isCollaborator ? '/interno' : '/meus-pedidos'}
-                    className="font-medium text-esmeralda underline"
-                  >
-                    {session.isCollaborator ? 'Ir ao Kanban' : 'Meus Pedidos'}
-                  </Link>
-                </div>
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleCaptureLead}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-esmeralda px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>
-                    {leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}
-                  </span>
-                </a>
-              </div>
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleCaptureLead}
+                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-esmeralda px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-esmeralda-hover"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>
+                  {leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}
+                </span>
+              </a>
           </div>
         </div>
       )}

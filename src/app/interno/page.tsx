@@ -2,15 +2,33 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ConnectButton, useActiveAccount } from 'thirdweb/react';
-import { ArrowLeft, Lock, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
+import {
+  ConnectButton,
+  useActiveAccount,
+  useActiveWallet,
+  useDisconnect,
+  useProfiles,
+} from 'thirdweb/react';
+import { ArrowLeft, Lock, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import { KanbanBoard } from '@/components/KanbanBoard';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 
 export default function InternalPortalPage() {
   const account = useActiveAccount();
+  const activeWallet = useActiveWallet();
+  const { disconnect } = useDisconnect();
+  const { data: profiles } = useProfiles({ client: thirdwebClient });
+  const profileDetails = profiles?.[0]?.details as
+    | { name?: string; givenName?: string; email?: string }
+    | undefined;
+  const userEmail =
+    profiles?.find((p) => 'email' in (p.details || {}))?.details?.email || null;
+  const displayName =
+    profileDetails?.name ||
+    profileDetails?.givenName ||
+    (userEmail ? userEmail.split('@')[0] : null);
   const [session, setSession] = useState<ClientSessionInfo | null>(null);
   const [checkingRole, setCheckingRole] = useState(false);
 
@@ -20,7 +38,7 @@ export default function InternalPortalPage() {
       if (account?.address) {
         setCheckingRole(true);
         try {
-          const resolved = await fetchSessionRole(account.address);
+          const resolved = await fetchSessionRole(account.address, displayName || undefined);
           if (active) setSession(resolved);
         } finally {
           if (active) setCheckingRole(false);
@@ -33,7 +51,7 @@ export default function InternalPortalPage() {
     return () => {
       active = false;
     };
-  }, [account?.address]);
+  }, [account?.address, displayName]);
 
   const isCollaborator = Boolean(session?.isCollaborator);
 
@@ -66,9 +84,21 @@ export default function InternalPortalPage() {
                 {session.isCollaborator ? `Colaborador · ${session.name}` : `Cliente · ${session.name}`}
               </span>
             )}
-            {isThirdwebConfigured ? (
+            {account ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeWallet) disconnect(activeWallet);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                <span>Sair</span>
+              </button>
+            ) : isThirdwebConfigured ? (
               <ConnectButton
                 client={thirdwebClient}
+                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{ label: 'Entrar com E-mail' }}
@@ -127,6 +157,7 @@ export default function InternalPortalPage() {
               {isThirdwebConfigured ? (
                 <ConnectButton
                   client={thirdwebClient}
+                  chain={thirdwebChain}
                   wallets={thirdwebWallets}
                   theme="light"
                   connectButton={{ label: 'Entrar com E-mail' }}

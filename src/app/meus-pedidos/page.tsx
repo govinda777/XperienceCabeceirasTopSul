@@ -2,16 +2,24 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ConnectButton, useActiveAccount } from 'thirdweb/react';
+import {
+  ConnectButton,
+  useActiveAccount,
+  useActiveWallet,
+  useDisconnect,
+  useProfiles,
+} from 'thirdweb/react';
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
   Lock,
+  LogOut,
   Package,
   ShieldCheck,
+  User,
 } from 'lucide-react';
-import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
+import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import {
@@ -25,6 +33,18 @@ import { cn } from '@/lib/utils';
 
 export default function MyOrdersPage() {
   const account = useActiveAccount();
+  const activeWallet = useActiveWallet();
+  const { disconnect } = useDisconnect();
+  const { data: profiles } = useProfiles({ client: thirdwebClient });
+  const profileDetails = profiles?.[0]?.details as
+    | { name?: string; givenName?: string; email?: string }
+    | undefined;
+  const userEmail =
+    profiles?.find((p) => 'email' in (p.details || {}))?.details?.email || null;
+  const displayName =
+    profileDetails?.name ||
+    profileDetails?.givenName ||
+    (userEmail ? userEmail.split('@')[0] : 'Cliente');
   const [session, setSession] = useState<ClientSessionInfo | null>(null);
   const [orders, setOrders] = useState<KanbanOrder[]>([]);
 
@@ -103,9 +123,27 @@ export default function MyOrdersPage() {
                 Ir ao Painel Colaborador
               </Link>
             )}
-            {isThirdwebConfigured ? (
+            {account ? (
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-medium text-grafite-noturno">
+                  <User className="h-3.5 w-3.5 text-esmeralda" />
+                  <span>{displayName}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (activeWallet) disconnect(activeWallet);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sair</span>
+                </button>
+              </>
+            ) : isThirdwebConfigured ? (
               <ConnectButton
                 client={thirdwebClient}
+                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{ label: 'Entrar com E-mail' }}
@@ -142,6 +180,7 @@ export default function MyOrdersPage() {
               {isThirdwebConfigured ? (
                 <ConnectButton
                   client={thirdwebClient}
+                  chain={thirdwebChain}
                   wallets={thirdwebWallets}
                   theme="light"
                   connectButton={{ label: 'Entrar com E-mail' }}
@@ -166,7 +205,7 @@ export default function MyOrdersPage() {
                   Isolamento de Dados Ativo (RLS)
                 </p>
                 <p className="text-xs text-grafite-suave">
-                  Exibindo apenas os pedidos vinculados a <code>{activeCustomerId}</code>. Colunas internas da fábrica ficam ocultas.
+                  Exibindo apenas os pedidos vinculados a <strong>{userEmail || displayName}</strong>. Colunas internas da fábrica ficam ocultas.
                 </p>
               </div>
             </div>

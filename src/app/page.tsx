@@ -26,25 +26,14 @@ import {
   ModularExpressSvg,
 } from '@/components/Illustrations';
 import { fetchSiteSettings } from '@/lib/sanity';
+import { getGoogleReviews } from '@/lib/google-reviews';
 import { withBasePath } from '@/lib/utils';
 
-const REVIEWS = [
-  {
-    name: 'Camila S. · Moema',
-    text: 'Atendimento super próximo do início ao fim. O recorte da tomada ficou perfeito e a instalação foi limpa e rápida.',
-  },
-  {
-    name: 'Rodrigo & Ana · Vila Mariana',
-    text: 'Fechamos o combo de cabeceira em linho com cortina blackout. Transformou o quarto em um refúgio aconchegante.',
-  },
-  {
-    name: 'Arq. Juliana M. · Pinheiros',
-    text: 'Parceria confiável para meus projetos. Cumprem o prazo combinado e os tecidos têm acabamento impecável.',
-  },
-];
-
 export default async function HomePage() {
-  const settings = await fetchSiteSettings();
+  const [settings, googleReviews] = await Promise.all([
+    fetchSiteSettings(),
+    getGoogleReviews(),
+  ]);
 
   return (
     <div className="min-h-screen bg-areia-linho text-grafite-noturno">
@@ -329,23 +318,42 @@ export default async function HomePage() {
       <section id="avaliacoes" className="relative overflow-hidden border-t border-areia-borda bg-white/80 py-16">
         <OrganicWaveBackdrop />
         <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="mb-8 max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-madeira">Prova Real</p>
-            <h2 className="mt-1 font-serif text-3xl font-semibold text-grafite-noturno">
-              Quem já transformou o quarto recomenda
-            </h2>
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-widest text-madeira">
+                Prova Real · Google Maps
+              </p>
+              <h2 className="mt-1 font-serif text-3xl font-semibold text-grafite-noturno">
+                Quem já transformou o quarto recomenda
+              </h2>
+              <p className="mt-2 text-sm text-grafite-suave">
+                Nota <strong>{googleReviews.rating.toFixed(1)}</strong> de 5 ({googleReviews.totalReviews}+ avaliações reais no Google).
+              </p>
+            </div>
+            <a
+              href={googleReviews.mapsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-full border border-areia-borda bg-areia-linho px-4 py-2 text-xs font-semibold text-grafite-noturno transition hover:border-madeira hover:bg-areia-suave"
+            >
+              <span>Ver todas no Google Maps</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
           </div>
 
           <div className="grid gap-5 md:grid-cols-3">
-            {REVIEWS.map((review) => (
+            {googleReviews.reviews.map((review) => (
               <div key={review.name} className="rounded-2xl border border-areia-borda bg-areia-linho/60 p-6">
                 <div className="flex gap-1 text-madeira">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Star key={star} className="h-4 w-4 fill-current" />
+                  {Array.from({ length: Math.round(review.rating) }).map((_, idx) => (
+                    <Star key={idx} className="h-4 w-4 fill-current" />
                   ))}
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-grafite-noturno">“{review.text}”</p>
-                <p className="mt-4 text-xs font-semibold text-grafite-suave">{review.name}</p>
+                <div className="mt-4 flex items-center justify-between text-xs text-grafite-suave">
+                  <span className="font-semibold">{review.name}</span>
+                  {review.relativeTime && <span>{review.relativeTime}</span>}
+                </div>
               </div>
             ))}
           </div>

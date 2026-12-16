@@ -11,7 +11,7 @@ test.describe('Cabeceiras Top Sul — Fluxo End-to-End (Login Real thirdweb)', (
     await expect(
       page.getByRole('heading', { name: /Conforto sob medida para transformar seu quarto/i })
     ).toBeVisible();
-    await expect(page.getByRole('link', { name: /Fazer Pré-Orçamento/i })).toBeVisible();
+    await expect(page.locator('header a[href="#pre-orcamento"]')).toBeVisible();
 
     // Verifica que a imagem do Hero não é a mesma primeira imagem da Galeria
     const heroImgSrc = await page.locator('section').first().locator('img').first().getAttribute('src');
