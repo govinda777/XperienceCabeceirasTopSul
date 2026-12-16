@@ -37,6 +37,7 @@ jobs:
         env:
           GITHUB_PAGES: 'true'
           NEXT_PUBLIC_BASE_PATH: '/XperienceCabeceirasTopSul'
+          NEXT_PUBLIC_THIRDWEB_CLIENT_ID: ${{ vars.NEXT_PUBLIC_THIRDWEB_CLIENT_ID || '205cd9697fbdc0fdb1471470f584f7ef' }}
         run: npm run build
 
       - name: Add .nojekyll
