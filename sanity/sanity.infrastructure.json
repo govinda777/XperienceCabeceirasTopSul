@@ -1,5 +1,5 @@
 {
-  "projectId": "",
+  "projectId": "6ncet8eb",
   "projectName": "XperienceCabeceirasTopSul",
   "organizationId": "oYzYKdub0",
   "apiVersion": "2026-12-01",
@@ -48,7 +48,11 @@
       "dataset": "production",
       "url": "https://www.cabeceirastopsul.com.br/api/revalidate/sanity",
       "httpMethod": "POST",
-      "on": ["create", "update", "delete"],
+      "on": [
+        "create",
+        "update",
+        "delete"
+      ],
       "filter": "_type in [\"siteSettings\", \"product\", \"order\"]",
       "projection": "{_type, _id}"
     }
