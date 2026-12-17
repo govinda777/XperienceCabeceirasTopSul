@@ -22,6 +22,7 @@
 | **Modelo de Dados (ER)** | Diagrama Entidade-Relacionamento, snapshot e RLS | [docs/MODELO_DADOS_ER.md](docs/MODELO_DADOS_ER.md) |
 | **ADR-0001** | Decisão arquitetural: Sanity + Neon, snapshot, RBAC/RLS e BDD | [docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md](docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md) |
 | **ADR-0004** | Políticas da Empresa, SEO, Google Ads, Meta Pixel e Conformidade LGPD | [docs/adr/0004-politicas-empresa-seo-e-lgpd.md](docs/adr/0004-politicas-empresa-seo-e-lgpd.md) |
+| **Tráfego Pago (Chaves & Pixel)** | Passo a passo para gerar IDs do Google Ads, GA4 e Meta Pixel e configurar na Vercel | [docs/TRAFEGO_PAGO_CHAVES.md](docs/TRAFEGO_PAGO_CHAVES.md) |
 | **Guia de Arquitetura & BDD** | Consolidação das jornadas BDD, RBAC/RLS e comandos | [docs/GUIA_ARQUITETURA_E_TESTES.md](docs/GUIA_ARQUITETURA_E_TESTES.md) |
 | **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |
 | **NotebookLM** | Base estratégica, dados da empresa e diretrizes do projeto | [Abrir Notebook da Top Sul Cabeceiras](https://notebook.google.com/notebook/7fbdff41-16e4-4b4c-9640-b6973bde4ce7) |
