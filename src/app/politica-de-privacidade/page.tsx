@@ -95,10 +95,10 @@ export default function PrivacyPolicyPage() {
             <p>
               Utilizamos armazenamento técnico essencial (<code>localStorage</code>) para manter sua
               sessão autenticada com segurança. Tags de mensuração e mídia (<strong>Google Ads</strong>{' '}
-              com <strong>Consent Mode v2</strong>, <strong>Google Analytics 4</strong> e{' '}
-              <strong>Meta Pixel</strong>) permanecem bloqueadas por padrão até que você clique em{' '}
-              <em>Aceitar todos</em> ou personalize suas preferências no banner de cookies. Você pode
-              revogar o consentimento a qualquer momento pelo link{' '}
+              com <strong>Consent Mode v2</strong>, <strong>Google Analytics 4</strong>,{' '}
+              <strong>Meta Pixel</strong> e <strong>OpenAI Ads</strong>) permanecem bloqueadas por
+              padrão até que você clique em <em>Aceitar todos</em> ou personalize suas preferências no
+              banner de cookies. Você pode revogar o consentimento a qualquer momento pelo link{' '}
               <strong>Preferências de Cookies</strong> no rodapé do site.
             </p>
           </section>

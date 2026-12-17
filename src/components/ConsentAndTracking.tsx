@@ -18,6 +18,7 @@ const ATTRIBUTION_STORAGE_KEY = 'cts_utm_attribution_v1';
 const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || '';
 const GA_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || '';
 const META_PIXEL_ID = process.env.NEXT_PUBLIC_META_PIXEL_ID || '';
+const OPENAI_PIXEL_ID = process.env.NEXT_PUBLIC_OPENAI_PIXEL_ID || '';
 const PRIVATE_ROUTE_PREFIXES = ['/interno', '/admin', '/studio'];
 
 declare global {
@@ -26,6 +27,7 @@ declare global {
     gtag?: (...args: unknown[]) => void;
     fbq?: (...args: unknown[]) => void;
     _fbq?: unknown;
+    oaiq?: ((...args: unknown[]) => void) & { q?: unknown[] };
   }
 }
 
@@ -58,6 +60,7 @@ export interface AttributionParams {
   utm_term?: string;
   gclid?: string;
   fbclid?: string;
+  oppref?: string;
 }
 
 export function getStoredAttribution(): AttributionParams {
@@ -116,6 +119,15 @@ export function trackLeadConversion(params: {
       { eventID: params.eventId }
     );
   }
+
+  if (prefs.marketing && window.oaiq && OPENAI_PIXEL_ID) {
+    window.oaiq('measure', 'lead_created', {
+      event_id: params.eventId,
+      currency: 'BRL',
+      value: params.value ?? 0,
+      content_category: params.regionZone,
+    });
+  }
 }
 
 export function openCookiePreferencesModal() {
@@ -156,6 +168,7 @@ export function ConsentAndTracking() {
         'utm_term',
         'gclid',
         'fbclid',
+        'oppref',
       ];
       const captured: AttributionParams = {};
       for (const k of keys) {
@@ -210,6 +223,7 @@ export function ConsentAndTracking() {
     !isPrivateRoute && primaryGtagId && (consent?.analytics || consent?.marketing)
   );
   const shouldLoadMetaPixel = Boolean(!isPrivateRoute && META_PIXEL_ID && consent?.marketing);
+  const shouldLoadOpenAiPixel = Boolean(!isPrivateRoute && OPENAI_PIXEL_ID && consent?.marketing);
 
   return (
     <>
@@ -260,6 +274,23 @@ export function ConsentAndTracking() {
             'https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${META_PIXEL_ID}');
             fbq('track', 'PageView');
+          `}
+        </Script>
+      )}
+
+      {shouldLoadOpenAiPixel && OPENAI_PIXEL_ID && (
+        <Script id="openai-pixel-init" strategy="afterInteractive">
+          {`
+            (function (w, d, s, u) {
+              if (w.oaiq) return;
+              var q = function () { q.q.push(arguments); };
+              q.q = []; w.oaiq = q;
+              var f = d.getElementsByTagName(s)[0], j = d.createElement(s);
+              j.async = true; j.src = u;
+              f.parentNode.insertBefore(j, f);
+            })(window, document, 'script', 'https://cdn.openai.com/ads/pixel.js');
+            oaiq('init', '${OPENAI_PIXEL_ID}');
+            oaiq('measure', 'page_view');
           `}
         </Script>
       )}

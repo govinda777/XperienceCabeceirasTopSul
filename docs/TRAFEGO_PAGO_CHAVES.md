@@ -46,6 +46,15 @@ Este guia mostra exatamente onde gerar cada identificador de rastreamento e como
 
 ---
 
+## 3.5. OpenAI / ChatGPT Ads (`NEXT_PUBLIC_OPENAI_PIXEL_ID` e `OPENAI_CONVERSIONS_API_KEY`)
+
+1. Acesse [ads.openai.com](https://ads.openai.com) (**OpenAI Ads Manager**).
+2. Vá em **Conversions → Data Sources** e crie uma nova fonte de dados para gerar seu **Pixel ID**.
+3. Crie os eventos de conversão desejados (ex.: `lead_created`, já disparado pelo sistema no Passo 4 do pré-orçamento com deduplicação por `event_id` e captura automática do parâmetro `?oppref=...`).
+4. Salve o Pixel ID em **`NEXT_PUBLIC_OPENAI_PIXEL_ID`** (e, opcionalmente, a chave gerada em **Tools → Conversions** em **`OPENAI_CONVERSIONS_API_KEY`** apenas no servidor da Vercel).
+
+---
+
 ## 4. Onde Configurar as Variáveis
 
 ### Produção (Vercel — obrigatório para o site no ar)
