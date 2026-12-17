@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import Image from 'next/image';
 import {
   ArrowRight,
@@ -10,6 +11,7 @@ import {
   Star,
 } from 'lucide-react';
 import { Header } from '@/components/Header';
+import { CookiePreferencesButton } from '@/components/ConsentAndTracking';
 import { Logo } from '@/components/Logo';
 import { PreServiceFlow } from '@/components/PreServiceFlow';
 import {
@@ -35,8 +37,38 @@ export default async function HomePage() {
     getGoogleReviews(),
   ]);
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'HomeAndConstructionBusiness',
+    name: 'Cabeceiras Top Sul Ltda.',
+    url: settings.canonicalUrl || 'https://www.cabeceirastopsul.xperiencehubs.com',
+    telephone: `+${settings.whatsappNumber}`,
+    taxID: '49.038.517/0001-69',
+    priceRange: '$$',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'São Paulo',
+      addressRegion: 'SP',
+      addressCountry: 'BR',
+    },
+    areaServed: ['São Paulo', 'Grande São Paulo', 'ABC Paulista'],
+    ...(googleReviews.rating && googleReviews.totalReviews
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: googleReviews.rating,
+            reviewCount: googleReviews.totalReviews,
+          },
+        }
+      : {}),
+  };
+
   return (
     <div className="min-h-screen bg-areia-linho text-grafite-noturno">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Header />
 
       {/* Hero */}
@@ -370,6 +402,19 @@ export default async function HomePage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-xs">
+            <Link
+              href="/politica-de-privacidade"
+              className="text-areia-suave/80 underline-offset-4 transition hover:text-white hover:underline"
+            >
+              Privacidade (LGPD)
+            </Link>
+            <Link
+              href="/termos"
+              className="text-areia-suave/80 underline-offset-4 transition hover:text-white hover:underline"
+            >
+              Termos e Políticas
+            </Link>
+            <CookiePreferencesButton />
             <a
               href="#pre-orcamento"
               className="rounded-full bg-esmeralda px-4 py-2 font-semibold text-white hover:bg-esmeralda-hover"

@@ -629,4 +629,41 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       expect(formatScheduleDisplay(undefined, undefined)).toBe('Agendamento em definição');
     });
   });
+
+  test('Jornada 9: SEO (robots, sitemap, JSON-LD) e LGPD (Privacidade, Termos e Banner de Cookies)', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(120000);
+    await test.step('Dado o domínio oficial, Então /robots.txt bloqueia áreas privadas e aponta para sitemap.xml', async () => {
+      const robotsRes = await request.get('/robots.txt');
+      expect(robotsRes.status()).toBe(200);
+      const robotsText = await robotsRes.text();
+      expect(robotsText).toContain('Disallow: /interno');
+      expect(robotsText).toContain('Disallow: /admin');
+      expect(robotsText).toContain('Disallow: /api/');
+      expect(robotsText).toContain('sitemap.xml');
+
+      const sitemapRes = await request.get('/sitemap.xml');
+      expect(sitemapRes.status()).toBe(200);
+      const sitemapXml = await sitemapRes.text();
+      expect(sitemapXml).toContain('/politica-de-privacidade');
+      expect(sitemapXml).toContain('/termos');
+    });
+
+    await test.step('Quando acessa a vitrine /, Então encontra JSON-LD LocalBusiness e o banner de consentimento LGPD', async () => {
+      await page.goto('/');
+      const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+      expect(jsonLd).toContain('Cabeceiras Top Sul Ltda.');
+      expect(jsonLd).toContain('49.038.517/0001-69');
+      await expect(page.getByText('Privacidade e Cookies (LGPD)')).toBeVisible();
+    });
+
+    await test.step('Quando acessa /politica-de-privacidade e /termos, Então exibe as políticas da empresa e LGPD', async () => {
+      await page.goto('/politica-de-privacidade');
+      await expect(page.getByRole('heading', { name: /Política de Privacidade/i })).toBeVisible();
+      await page.goto('/termos');
+      await expect(page.getByRole('heading', { name: /Termos de Serviço/i })).toBeVisible();
+    });
+  });
 });

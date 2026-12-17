@@ -46,7 +46,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
     'cabeceira parede inteira com recorte tomada',
     'cabeceiras top sul',
   ],
-  canonicalUrl: 'https://www.cabeceirastopsul.com.br',
+  canonicalUrl: 'https://www.cabeceirastopsul.xperiencehubs.com',
   ogImageUrl: '/images/galeria/hero-cabeceira-led-geometrica.jpg',
   heroBadge: '90% de indicação e elogios · Fabricação e instalação própria em SP',
   heroHeadline: 'Conforto sob medida para transformar seu quarto em um refúgio.',

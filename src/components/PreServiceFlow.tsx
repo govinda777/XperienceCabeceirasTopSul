@@ -15,6 +15,11 @@ import {
 import { ConnectButton, useActiveAccount, useProfiles } from 'thirdweb/react';
 import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
+import {
+  getStoredAttribution,
+  trackFunnelEvent,
+  trackLeadConversion,
+} from '@/components/ConsentAndTracking';
 import { buildWhatsAppUrl, cn, withBasePath } from '@/lib/utils';
 
 type ProfileOption = 'Mudança ou Reforma Completa' | 'Renovação Rápida da Cama' | 'Arquiteto ou Designer';
@@ -133,6 +138,7 @@ export function PreServiceFlow() {
           if (active) {
             setSession(resolved);
             if (resolved) {
+              trackFunnelEvent('begin_checkout', 'pre-orcamento');
               if (resolved.addressStreet) setAddressStreet((prev) => prev || resolved.addressStreet || '');
               if (resolved.addressNumber) setAddressNumber((prev) => prev || resolved.addressNumber || '');
               if (resolved.addressComplement)
@@ -171,6 +177,12 @@ export function PreServiceFlow() {
         'Renovação Rápida da Cama': 'renovacao_rapida',
         'Arquiteto ou Designer': 'arquiteto_designer',
       };
+      const attribution = getStoredAttribution();
+      const attributionNote = Object.entries(attribution)
+        .filter(([, v]) => Boolean(v))
+        .map(([k, v]) => `${k}=${v}`)
+        .join(', ');
+
       const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -194,6 +206,7 @@ export function PreServiceFlow() {
           notes: [
             wantSampleKit ? 'Solicitou Kit de Amostras Físicas' : '',
             customerNotes.trim(),
+            attributionNote ? `Origem: ${attributionNote}` : '',
           ]
             .filter(Boolean)
             .join(' | ') || undefined,
@@ -201,6 +214,11 @@ export function PreServiceFlow() {
       });
       if (res.ok) {
         setLeadSaved(true);
+        const data = await res.json().catch(() => null);
+        trackLeadConversion({
+          eventId: data?.lead?._id || `lead-${Date.now()}`,
+          regionZone: zone,
+        });
       }
     } catch {
       // Não bloqueia o redirecionamento para o WhatsApp
@@ -726,6 +744,19 @@ export function PreServiceFlow() {
                 {summaryText}
               </pre>
             </div>
+
+              <p className="mt-4 text-[11px] leading-relaxed text-grafite-suave">
+                Ao enviar, você concorda com o tratamento dos seus dados para atendimento e entrega
+                conforme nossa{' '}
+                <a href="/politica-de-privacidade" className="font-medium text-esmeralda underline">
+                  Política de Privacidade (LGPD)
+                </a>{' '}
+                e{' '}
+                <a href="/termos" className="font-medium text-esmeralda underline">
+                  Termos Comerciais
+                </a>
+                .
+              </p>
 
               <a
                 href={whatsappUrl}

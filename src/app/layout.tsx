@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter, Playfair_Display } from 'next/font/google';
 import './globals.css';
 import { Providers } from '@/components/Providers';
+import { ConsentAndTracking } from '@/components/ConsentAndTracking';
 import { fetchSiteSettings } from '@/lib/sanity';
 
 const inter = Inter({
@@ -44,7 +45,10 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`}>
       <body className="font-sans bg-areia-linho text-grafite-noturno antialiased">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <ConsentAndTracking />
+        </Providers>
       </body>
     </html>
   );
