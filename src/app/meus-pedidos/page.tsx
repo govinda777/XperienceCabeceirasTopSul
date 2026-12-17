@@ -204,22 +204,9 @@ export default function MyOrdersPage() {
             {checkingRole ? (
               <p className="text-sm text-grafite-suave">Validando sua conta...</p>
             ) : (
-              <>
-                <h2 className="font-serif text-xl font-semibold text-grafite-noturno">
-                  Área do Cliente indisponível nesta vitrine estática
-                </h2>
-                <p className="mt-2 text-sm text-grafite-suave">
-                  Você já está autenticado como <strong>{displayName}</strong>, mas este endereço
-                  estático (GitHub Pages) não possui API de pedidos. Acesse o portal completo na
-                  Vercel:
-                </p>
-                <a
-                  href="https://xperience-cabeceiras-top-sul.vercel.app/meus-pedidos"
-                  className="mt-5 inline-flex items-center justify-center rounded-full bg-esmeralda px-6 py-2.5 text-xs font-semibold text-white hover:bg-esmeralda-hover"
-                >
-                  Abrir Meus Pedidos em Produção
-                </a>
-              </>
+              <p className="text-sm text-grafite-suave">
+                Não foi possível carregar sua sessão de pedidos. Atualize a página para tentar novamente.
+              </p>
             )}
           </div>
         ) : (

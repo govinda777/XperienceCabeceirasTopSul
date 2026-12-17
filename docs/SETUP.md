@@ -105,7 +105,7 @@ A autenticação via **thirdweb SDK v5** (`src/lib/thirdweb.ts`) usa **`inAppWal
 1. Acesse [thirdweb.com/dashboard/settings/api-keys](https://thirdweb.com/dashboard/settings/api-keys) e clique em **Create API Key**.
 2. Em **Allowed Domains**, adicione estritamente os domínios autorizados (sem usar curingas amplos):
    - `localhost:3000`
-   - `www.cabeceirastopsul.com.br` (e `govinda777.github.io` / domínio da Vercel)
+   - `xperience-cabeceiras-top-sul.vercel.app` (e `*.vercel.app` para previews / `www.cabeceirastopsul.com.br` quando o domínio próprio estiver apontado para a Vercel)
 3. Copie o **Client ID** público e preencha no `.env.local` (e na Vercel):
    ```env
    NEXT_PUBLIC_THIRDWEB_CLIENT_ID=seu_client_id_thirdweb

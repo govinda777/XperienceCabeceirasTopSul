@@ -13,7 +13,7 @@
 
 | Recurso | Descrição | Link / Arquivo |
 | :--- | :--- | :--- |
-| **Vitrine Estática (GitHub Pages)** | Preview público estático publicado via GitHub Actions | [https://govinda777.github.io/XperienceCabeceirasTopSul/](https://govinda777.github.io/XperienceCabeceirasTopSul/) |
+| **Produção (Vercel — Domínio Único)** | Aplicação completa (vitrine, pré-orçamento, `/meus-pedidos`, `/interno`, `/admin`, `/studio` e APIs) | [https://xperience-cabeceiras-top-sul.vercel.app/](https://xperience-cabeceiras-top-sul.vercel.app/) |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
 | **Guia de Setup (Open Source)** | Passo a passo de Neon, Sanity (IaC + Seed), thirdweb e Go-Live na Vercel | [docs/SETUP.md](docs/SETUP.md) |
 | **Variáveis de Ambiente & Segurança** | Detalhamento do `.env.local`, exposição no GitHub Pages e conexão Neon | [docs/VARIAVEIS_AMBIENTE.md](docs/VARIAVEIS_AMBIENTE.md) |
