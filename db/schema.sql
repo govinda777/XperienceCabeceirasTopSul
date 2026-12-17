@@ -14,6 +14,13 @@ CREATE TABLE IF NOT EXISTS users (
   name TEXT,
   email TEXT,
   phone TEXT,
+  address_street TEXT,
+  address_number TEXT,
+  address_complement TEXT,
+  neighborhood TEXT,
+  city TEXT DEFAULT 'São Paulo',
+  state TEXT DEFAULT 'SP',
+  zip_code TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

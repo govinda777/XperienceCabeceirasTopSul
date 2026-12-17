@@ -97,7 +97,13 @@ export function PreServiceFlow() {
   const [color, setColor] = useState('Areia Linho');
   const [wantCurtainCombo, setWantCurtainCombo] = useState(true);
   const [wantSampleKit, setWantSampleKit] = useState(false);
+  const [addressStreet, setAddressStreet] = useState('');
+  const [addressNumber, setAddressNumber] = useState('');
+  const [addressComplement, setAddressComplement] = useState('');
   const [neighborhood, setNeighborhood] = useState('');
+  const [city, setCity] = useState('São Paulo');
+  const [stateCode, setStateCode] = useState('SP');
+  const [zipCode, setZipCode] = useState('');
   const [zone, setZone] = useState('Zona Sul');
   const [customerNotes, setCustomerNotes] = useState('');
   const [leadSaved, setLeadSaved] = useState(false);
@@ -118,13 +124,25 @@ export function PreServiceFlow() {
     let active = true;
     async function syncSession() {
       if (activeAccount?.address) {
-        const resolved = await fetchSessionRole(
-          activeAccount.address,
-          userDisplayName || undefined,
-          undefined,
-          userEmail || undefined
-        );
-        if (active) setSession(resolved);
+          const resolved = await fetchSessionRole(
+            activeAccount.address,
+            userDisplayName || undefined,
+            undefined,
+            userEmail || undefined
+          );
+          if (active) {
+            setSession(resolved);
+            if (resolved) {
+              if (resolved.addressStreet) setAddressStreet((prev) => prev || resolved.addressStreet || '');
+              if (resolved.addressNumber) setAddressNumber((prev) => prev || resolved.addressNumber || '');
+              if (resolved.addressComplement)
+                setAddressComplement((prev) => prev || resolved.addressComplement || '');
+              if (resolved.neighborhood) setNeighborhood((prev) => prev || resolved.neighborhood || '');
+              if (resolved.city) setCity(resolved.city);
+              if (resolved.state) setStateCode(resolved.state);
+              if (resolved.zipCode) setZipCode((prev) => prev || resolved.zipCode || '');
+            }
+          }
         return;
       }
       if (active) setSession(null);
@@ -165,7 +183,13 @@ export function PreServiceFlow() {
           bedSize: `${bedSize}${wallWidth ? ` · Parede ${wallWidth} cm` : ''}`,
           fabricChoice: `${fabric} — ${color}`,
           hasOutlets: hasOutlets === 'Sim',
-          neighborhood: neighborhood || 'A informar',
+          addressStreet: addressStreet.trim() || undefined,
+          addressNumber: addressNumber.trim() || undefined,
+          addressComplement: addressComplement.trim() || undefined,
+          neighborhood: neighborhood.trim() || 'A informar',
+          city: city.trim() || 'São Paulo',
+          state: stateCode.trim() || 'SP',
+          zipCode: zipCode.trim() || undefined,
           regionZone: zone,
           notes: [
             wantSampleKit ? 'Solicitou Kit de Amostras Físicas' : '',
@@ -199,6 +223,13 @@ export function PreServiceFlow() {
     `*Combo Cabeceira + Cortina:* ${wantCurtainCombo ? 'Sim, quero avaliar' : 'Somente cabeceira'}`,
     `*Kit de Amostras Físicas:* ${wantSampleKit ? 'Tenho interesse' : 'Não precisa agora'}`,
     `*Região / Bairro:* ${neighborhood || 'A informar'} (${zone})`,
+    `*Endereço:* ${
+      addressStreet
+        ? `${addressStreet}${addressNumber ? `, ${addressNumber}` : ''}${
+            addressComplement ? ` (${addressComplement})` : ''
+          } — ${city}/${stateCode}${zipCode ? ` · CEP ${zipCode}` : ''}`
+        : 'A confirmar'
+    }`,
     ...(customerNotes.trim() ? [`*Observações:* ${customerNotes.trim()}`] : []),
     '',
     'Vou enviar também a foto da minha parede inteira com a cama no lugar!',
@@ -521,17 +552,90 @@ export function PreServiceFlow() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
             <p className="text-sm font-medium text-grafite-noturno">
-              4. Região de atendimento e opcionais
+              4. Endereço completo e opcionais
             </p>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-grafite-suave">Bairro (SP)</label>
-              <input
-                type="text"
-                value={neighborhood}
-                onChange={(e) => setNeighborhood(e.target.value)}
-                placeholder="Ex: Moema"
-                className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3.5 py-2 text-sm outline-none focus:border-esmeralda"
-              />
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">CEP</label>
+                <input
+                  type="text"
+                  value={zipCode}
+                  onChange={(e) => setZipCode(e.target.value)}
+                  placeholder="04077-000"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">Cidade</label>
+                <input
+                  type="text"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  placeholder="São Paulo"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">UF</label>
+                <input
+                  type="text"
+                  maxLength={2}
+                  value={stateCode}
+                  onChange={(e) => setStateCode(e.target.value.toUpperCase())}
+                  placeholder="SP"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm uppercase outline-none focus:border-esmeralda"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">
+                  Rua / Logradouro
+                </label>
+                <input
+                  type="text"
+                  value={addressStreet}
+                  onChange={(e) => setAddressStreet(e.target.value)}
+                  placeholder="Ex: Av. Ibirapuera"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">Número</label>
+                <input
+                  type="text"
+                  value={addressNumber}
+                  onChange={(e) => setAddressNumber(e.target.value)}
+                  placeholder="Ex: 1234"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">
+                  Complemento (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={addressComplement}
+                  onChange={(e) => setAddressComplement(e.target.value)}
+                  placeholder="Ex: Apto 42, Bloco B"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-grafite-suave">Bairro (SP)</label>
+                <input
+                  type="text"
+                  value={neighborhood}
+                  onChange={(e) => setNeighborhood(e.target.value)}
+                  placeholder="Ex: Moema"
+                  className="w-full rounded-xl border border-areia-borda bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda"
+                />
+              </div>
             </div>
 
             <div>

@@ -89,6 +89,47 @@ export interface AppUser {
   name: string;
   email?: string;
   phone?: string;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressComplement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
+}
+
+interface DbUserRow {
+  id: string;
+  thirdweb_address: string;
+  role: UserRole;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  address_street: string | null;
+  address_number: string | null;
+  address_complement: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  zip_code: string | null;
+}
+
+function mapUserRow(row: DbUserRow, forcedRole?: UserRole): AppUser {
+  return {
+    id: row.id,
+    thirdwebAddress: row.thirdweb_address,
+    role: forcedRole ?? row.role,
+    name: row.name,
+    email: row.email || undefined,
+    phone: row.phone || undefined,
+    addressStreet: row.address_street || undefined,
+    addressNumber: row.address_number || undefined,
+    addressComplement: row.address_complement || undefined,
+    neighborhood: row.neighborhood || undefined,
+    city: row.city || undefined,
+    state: row.state || undefined,
+    zipCode: row.zip_code || undefined,
+  };
 }
 
 function isTeamAddress(address: string): boolean {
@@ -117,25 +158,20 @@ export async function resolveOrCreateUser(input: {
   const existingRows = (
     UUID_REGEX.test(normalized)
       ? await sql`
-          SELECT id, thirdweb_address, role, name, email, phone
+          SELECT id, thirdweb_address, role, name, email, phone,
+                 address_street, address_number, address_complement, neighborhood, city, state, zip_code
           FROM users
           WHERE id = ${normalized}::uuid OR LOWER(thirdweb_address) = ${normalized}
           LIMIT 1
         `
       : await sql`
-          SELECT id, thirdweb_address, role, name, email, phone
+          SELECT id, thirdweb_address, role, name, email, phone,
+                 address_street, address_number, address_complement, neighborhood, city, state, zip_code
           FROM users
           WHERE LOWER(thirdweb_address) = ${normalized}
           LIMIT 1
         `
-  ) as Array<{
-    id: string;
-    thirdweb_address: string;
-    role: UserRole;
-    name: string;
-    email: string | null;
-    phone: string | null;
-  }>;
+  ) as DbUserRow[];
 
   if (existingRows[0]) {
     const row = existingRows[0];
@@ -150,35 +186,19 @@ export async function resolveOrCreateUser(input: {
           email = COALESCE(NULLIF(${input.email || ''}, ''), email),
           name = COALESCE(NULLIF(${input.name || ''}, ''), name)
         WHERE id = ${row.id}::uuid
-        RETURNING id, thirdweb_address, role, name, email, phone
-      `) as Array<{
-        id: string;
-        thirdweb_address: string;
-        role: UserRole;
-        name: string;
-        email: string | null;
-        phone: string | null;
-      }>;
+        RETURNING id, thirdweb_address, role, name, email, phone,
+                  address_street, address_number, address_complement, neighborhood, city, state, zip_code
+      `) as DbUserRow[];
       if (updated[0]) {
         const u = updated[0];
-        return {
-          id: u.id,
-          thirdwebAddress: u.thirdweb_address,
-          role: u.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : u.role,
-          name: u.name,
-          email: u.email || undefined,
-          phone: u.phone || undefined,
-        };
+        const resolvedRole =
+          u.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : u.role;
+        return mapUserRow(u, resolvedRole);
       }
     }
-    return {
-      id: row.id,
-      thirdwebAddress: row.thirdweb_address,
-      role: row.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : row.role,
-      name: row.name,
-      email: row.email || undefined,
-      phone: row.phone || undefined,
-    };
+    const resolvedRole =
+      row.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : row.role;
+    return mapUserRow(row, resolvedRole);
   }
 
   const inserted = (await sql`
@@ -190,25 +210,11 @@ export async function resolveOrCreateUser(input: {
         email = COALESCE(NULLIF(${input.email || ''}, ''), users.email),
         phone = COALESCE(${input.phone || null}, users.phone),
         role = CASE WHEN ${defaultRole} = 'team' AND users.role <> 'admin' THEN 'team' ELSE users.role END
-    RETURNING id, thirdweb_address, role, name, email, phone
-  `) as Array<{
-    id: string;
-    thirdweb_address: string;
-    role: UserRole;
-    name: string;
-    email: string | null;
-    phone: string | null;
-  }>;
+    RETURNING id, thirdweb_address, role, name, email, phone,
+              address_street, address_number, address_complement, neighborhood, city, state, zip_code
+  `) as DbUserRow[];
 
-  const row = inserted[0];
-  return {
-    id: row.id,
-    thirdwebAddress: row.thirdweb_address,
-    role: row.role,
-    name: row.name,
-    email: row.email || undefined,
-    phone: row.phone || undefined,
-  };
+  return mapUserRow(inserted[0]);
 }
 
 export async function listUsersForAdmin(): Promise<
@@ -395,6 +401,31 @@ export async function createLeadRecord(input: {
       phone: input.phone,
     });
     resolvedCustomerId = user.id;
+  }
+
+  if (
+    resolvedCustomerId &&
+    UUID_REGEX.test(resolvedCustomerId) &&
+    (input.addressStreet ||
+      input.addressNumber ||
+      input.addressComplement ||
+      input.neighborhood ||
+      input.city ||
+      input.state ||
+      input.zipCode)
+  ) {
+    await sql`
+      UPDATE users
+      SET
+        address_street = COALESCE(NULLIF(${input.addressStreet || ''}, ''), address_street),
+        address_number = COALESCE(NULLIF(${input.addressNumber || ''}, ''), address_number),
+        address_complement = COALESCE(NULLIF(${input.addressComplement || ''}, ''), address_complement),
+        neighborhood = COALESCE(NULLIF(${input.neighborhood || ''}, ''), neighborhood),
+        city = COALESCE(NULLIF(${input.city || ''}, ''), city),
+        state = COALESCE(NULLIF(${input.state || ''}, ''), state),
+        zip_code = COALESCE(NULLIF(${input.zipCode || ''}, ''), zip_code)
+      WHERE id = ${resolvedCustomerId}::uuid
+    `;
   }
 
   await sql`SELECT set_config('app.current_role', 'team', true)`;

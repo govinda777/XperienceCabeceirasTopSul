@@ -6,6 +6,13 @@ export interface ClientSessionInfo {
   role: ClientUserRole;
   name: string;
   isCollaborator: boolean;
+  addressStreet?: string;
+  addressNumber?: string;
+  addressComplement?: string;
+  neighborhood?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
 }
 
 export async function fetchSessionRole(
@@ -29,6 +36,13 @@ export async function fetchSessionRole(
       role: data.user.role,
       name: data.user.name,
       isCollaborator: Boolean(data.isCollaborator),
+      addressStreet: data.user.addressStreet,
+      addressNumber: data.user.addressNumber,
+      addressComplement: data.user.addressComplement,
+      neighborhood: data.user.neighborhood,
+      city: data.user.city,
+      state: data.user.state,
+      zipCode: data.user.zipCode,
     };
   } catch {
     return null;

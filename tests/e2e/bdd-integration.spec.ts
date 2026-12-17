@@ -70,6 +70,10 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
         expect(body.lead.stage).toBe('prospeccao');
         expect(body.lead.addressStreet).toBe('Alameda Campinas');
         expect(body.lead.city).toBe('São Paulo');
+        expect(user.addressStreet).toBe('Alameda Campinas');
+        expect(user.addressNumber).toBe('540');
+        expect(user.neighborhood).toBe('Jardins');
+        expect(user.zipCode).toBe('01404-000');
       });
 
       await test.step('E order_items grava uma cópia imutável (snapshot) do produto e combo do Sanity', async () => {
