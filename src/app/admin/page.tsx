@@ -71,6 +71,7 @@ export default function AdminPortalPage() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthSummary | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
+  const [includeQuickNode, setIncludeQuickNode] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -154,7 +155,8 @@ export default function AdminPortalPage() {
     if (!session) return;
     setCheckingHealth(true);
     try {
-      const res = await fetch('/api/health', {
+      const url = includeQuickNode ? '/api/health?includeQuickNode=true' : '/api/health';
+      const res = await fetch(url, {
         headers: { 'x-user-address': session.address },
       });
       const data = (await res.json()) as HealthSummary;
@@ -249,15 +251,26 @@ export default function AdminPortalPage() {
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={handleHealthCheck}
-                disabled={checkingHealth}
-                className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-areia-linho px-4 py-2 text-xs font-semibold text-grafite-noturno transition hover:bg-areia-suave disabled:opacity-60"
-              >
-                <Activity className="h-4 w-4 text-esmeralda" />
-                {checkingHealth ? 'Verificando...' : 'Health Check Produção'}
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-grafite-suave">
+                  <input
+                    type="checkbox"
+                    checked={includeQuickNode}
+                    onChange={(e) => setIncludeQuickNode(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-areia-borda text-esmeralda focus:ring-esmeralda"
+                  />
+                  <span>Incluir QuickNode RPC</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleHealthCheck}
+                  disabled={checkingHealth}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-areia-linho px-4 py-2 text-xs font-semibold text-grafite-noturno transition hover:bg-areia-suave disabled:opacity-60"
+                >
+                  <Activity className="h-4 w-4 text-esmeralda" />
+                  {checkingHealth ? 'Verificando...' : 'Health Check Produção'}
+                </button>
+              </div>
             </div>
 
             {feedback && (

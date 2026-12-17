@@ -347,13 +347,22 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       expect(forbidden.status()).toBe(403);
     });
 
-    await test.step('Quando o colaborador/admin consulta /api/health, Então recebe o diagnóstico completo de cada provedor', async () => {
+    await test.step('Quando o colaborador/admin consulta /api/health sem parâmetro, Então verifica Neon, Sanity e thirdweb sem chamar QuickNode', async () => {
       const adminRes = await request.get('/api/health?actorAddress=demo-colaborador');
       expect([200, 503]).toContain(adminRes.status());
       const body = await adminRes.json();
       expect(body.checks).toHaveProperty('neon');
       expect(body.checks).toHaveProperty('sanity');
       expect(body.checks).toHaveProperty('thirdweb');
+      expect(body.checks).not.toHaveProperty('quicknode');
+    });
+
+    await test.step('Quando solicita explicitamente ?includeQuickNode=true, Então inclui o diagnóstico da QuickNode', async () => {
+      const rpcRes = await request.get(
+        '/api/health?actorAddress=demo-colaborador&includeQuickNode=true'
+      );
+      expect([200, 503]).toContain(rpcRes.status());
+      const body = await rpcRes.json();
       expect(body.checks).toHaveProperty('quicknode');
     });
   });

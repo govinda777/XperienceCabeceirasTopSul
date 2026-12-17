@@ -57,14 +57,19 @@ export function KanbanBoard({
     checks: Record<string, { status: string; latencyMs?: number; detail: string }>;
   } | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
+  const [includeQuickNode, setIncludeQuickNode] = useState(false);
 
   async function runHealthCheck() {
     setCheckingHealth(true);
     try {
-      const res = await fetch(`/api/health?actorAddress=${encodeURIComponent(actorAddress)}`, {
-        headers: { 'x-user-address': actorAddress },
-        cache: 'no-store',
-      });
+      const quickNodeParam = includeQuickNode ? '&includeQuickNode=true' : '';
+      const res = await fetch(
+        `/api/health?actorAddress=${encodeURIComponent(actorAddress)}${quickNodeParam}`,
+        {
+          headers: { 'x-user-address': actorAddress },
+          cache: 'no-store',
+        }
+      );
       const data = await res.json();
       setHealthResult(data);
     } catch {
@@ -266,6 +271,15 @@ export function KanbanBoard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-areia-borda bg-areia-linho/50 px-3 py-1.5 text-[11px] text-grafite-suave">
+            <input
+              type="checkbox"
+              checked={includeQuickNode}
+              onChange={(e) => setIncludeQuickNode(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-areia-borda text-esmeralda focus:ring-esmeralda"
+            />
+            <span>Incluir QuickNode RPC</span>
+          </label>
           <button
             type="button"
             onClick={runHealthCheck}

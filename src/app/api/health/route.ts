@@ -105,18 +105,20 @@ export async function GET(request: Request) {
     );
   }
 
+  const includeQuickNode = searchParams.get('includeQuickNode') === 'true';
+
   const [neonStatus, sanityStatus, quickNodeStatus] = await Promise.all([
     checkNeon(),
     checkSanity(),
-    checkQuickNode(),
+    includeQuickNode ? checkQuickNode() : Promise.resolve(null),
   ]);
   const thirdwebStatus = checkThirdweb();
 
-  const checks = {
+  const checks: Record<string, ServiceCheck> = {
     neon: neonStatus,
     sanity: sanityStatus,
     thirdweb: thirdwebStatus,
-    quicknode: quickNodeStatus,
+    ...(quickNodeStatus ? { quicknode: quickNodeStatus } : {}),
   };
 
   const hasFailure = Object.values(checks).some((c) => c.status !== 'ok');
