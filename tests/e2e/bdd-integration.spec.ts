@@ -507,4 +507,55 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       });
     });
   });
+
+  test('Jornada 7: Área Administrativa (/api/admin/users) exige perfil admin e permite alterar roles', async ({
+    request,
+    page,
+  }) => {
+    const adminAddress = '0x5a806d05476c7238ab2036242b3976efcbe106d0';
+    let targetUserId = '';
+
+    await test.step('Dado uma requisição sem autenticação, Então /api/admin/users retorna HTTP 401', async () => {
+      const unauth = await request.get('/api/admin/users');
+      expect(unauth.status()).toBe(401);
+    });
+
+    await test.step('Quando um cliente ou colaborador tenta listar usuários, Então retorna HTTP 403', async () => {
+      const customerRes = await request.get('/api/admin/users?actorAddress=demo-customer-1');
+      expect(customerRes.status()).toBe(403);
+
+      const teamRes = await request.get('/api/admin/users?actorAddress=demo-colaborador');
+      expect(teamRes.status()).toBe(403);
+    });
+
+    await test.step('Quando o administrador consulta /api/admin/users e altera a role de demo-customer-2, Então atualiza com sucesso', async () => {
+      const listRes = await request.get(`/api/admin/users?actorAddress=${adminAddress}`);
+      expect(listRes.status()).toBe(200);
+      const { users } = (await listRes.json()) as {
+        users: { id: string; thirdwebAddress: string; role: string }[];
+      };
+      const target = users.find((u) => u.thirdwebAddress === 'demo-customer-2');
+      expect(target).toBeTruthy();
+      targetUserId = target!.id;
+
+      const promoteRes = await request.patch('/api/admin/users', {
+        data: { actorAddress: adminAddress, userId: targetUserId, role: 'team' },
+      });
+      expect(promoteRes.status()).toBe(200);
+      const promoted = await promoteRes.json();
+      expect(promoted.user.role).toBe('team');
+
+      const restoreRes = await request.patch('/api/admin/users', {
+        data: { actorAddress: adminAddress, userId: targetUserId, role: 'customer' },
+      });
+      expect(restoreRes.status()).toBe(200);
+      const restored = await restoreRes.json();
+      expect(restored.user.role).toBe('customer');
+    });
+
+    await test.step('Quando acessa /admin sem login no navegador, Então exibe a tela protegida de Área Administrativa', async () => {
+      await page.goto('/admin');
+      await expect(page.getByText('Área Administrativa')).toBeVisible();
+    });
+  });
 });

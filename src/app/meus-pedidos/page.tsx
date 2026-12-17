@@ -20,7 +20,6 @@ import {
   User,
 } from 'lucide-react';
 import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
-import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import {
   CUSTOMER_VISIBLE_STAGES,
@@ -85,14 +84,7 @@ export default function MyOrdersPage() {
         }
       })
       .catch(() => {
-        setOrders(
-          INITIAL_DEMO_ORDERS.filter(
-            (o) =>
-              o.recordType === 'order' &&
-              o.stage !== 'prospeccao' &&
-              o.customerId === activeCustomerId
-          )
-        );
+        setOrders([]);
       });
   }, [activeCustomerId, activeActorAddress]);
 

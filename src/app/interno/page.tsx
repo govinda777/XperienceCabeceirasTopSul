@@ -11,7 +11,6 @@ import {
 } from 'thirdweb/react';
 import { ArrowLeft, Lock, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
-import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import { KanbanBoard } from '@/components/KanbanBoard';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 
@@ -83,10 +82,23 @@ export default function InternalPortalPage() {
           </div>
 
           <div className="flex items-center gap-3">
+            {session?.role === 'admin' && (
+              <Link
+                href="/admin"
+                className="inline-flex items-center gap-1.5 rounded-full bg-grafite-noturno px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-grafite-suave"
+              >
+                <ShieldCheck className="h-3.5 w-3.5 text-esmeralda-claro" />
+                Entrar como Admin
+              </Link>
+            )}
             {session && (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda-claro px-3 py-1.5 text-xs font-medium text-esmeralda">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                {session.isCollaborator ? `Colaborador · ${session.name}` : `Cliente · ${session.name}`}
+                {session.role === 'admin'
+                  ? `Admin · ${session.name}`
+                  : session.isCollaborator
+                    ? `Colaborador · ${session.name}`
+                    : `Cliente · ${session.name}`}
               </span>
             )}
             {account ? (
@@ -123,7 +135,7 @@ export default function InternalPortalPage() {
             Validando permissões de acesso...
           </div>
         ) : isCollaborator && session ? (
-          <KanbanBoard initialOrders={INITIAL_DEMO_ORDERS} actorAddress={session.address} />
+          <KanbanBoard initialOrders={[]} actorAddress={session.address} />
         ) : session && !session.isCollaborator ? (
           <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">

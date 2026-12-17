@@ -1,15 +1,13 @@
 import { neon } from '@neondatabase/serverless';
-import { INITIAL_DEMO_ORDERS } from '@/lib/sanity';
 import type { KanbanOrder, OrderItemSnapshot, RegionZone } from '@/types/order';
 
 const databaseUrl = process.env.DATABASE_URL;
 export const isNeonConfigured = Boolean(databaseUrl);
 
-// Fallback em memória para desenvolvimento local sem DATABASE_URL configurado
-const memoryOrders: KanbanOrder[] = [...INITIAL_DEMO_ORDERS];
-
 function getSqlClient() {
-  if (!databaseUrl) return null;
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL não configurada no ambiente.');
+  }
   return neon(databaseUrl);
 }
 
@@ -93,36 +91,6 @@ export interface AppUser {
   phone?: string;
 }
 
-const memoryUsers = new Map<string, AppUser>([
-  [
-    'demo-customer-1',
-    {
-      id: 'demo-customer-1',
-      thirdwebAddress: 'demo-customer-1',
-      role: 'customer',
-      name: 'Carlos / Fernanda (Demo)',
-    },
-  ],
-  [
-    'demo-customer-2',
-    {
-      id: 'demo-customer-2',
-      thirdwebAddress: 'demo-customer-2',
-      role: 'customer',
-      name: 'Beatriz / Rafael (Demo)',
-    },
-  ],
-  [
-    'demo-colaborador',
-    {
-      id: 'demo-colaborador',
-      thirdwebAddress: 'demo-colaborador',
-      role: 'team',
-      name: 'Equipe Top Sul (Demo)',
-    },
-  ],
-]);
-
 function isTeamAddress(address: string): boolean {
   const normalized = address.trim().toLowerCase();
   if (normalized === 'demo-colaborador') return true;
@@ -145,24 +113,6 @@ export async function resolveOrCreateUser(input: {
   const normalized = input.thirdwebAddress.trim().toLowerCase();
   const defaultRole: UserRole = isTeamAddress(normalized) ? 'team' : 'customer';
   const sql = getSqlClient();
-
-  if (!sql) {
-    const existing = memoryUsers.get(normalized);
-    if (existing) {
-      if (input.email && !existing.email) existing.email = input.email;
-      return existing;
-    }
-    const created: AppUser = {
-      id: normalized,
-      thirdwebAddress: normalized,
-      role: defaultRole,
-      name: input.name || 'Cliente Top Sul',
-      email: input.email,
-      phone: input.phone,
-    };
-    memoryUsers.set(normalized, created);
-    return created;
-  }
 
   const existingRows = (
     UUID_REGEX.test(normalized)
@@ -214,7 +164,7 @@ export async function resolveOrCreateUser(input: {
         return {
           id: u.id,
           thirdwebAddress: u.thirdweb_address,
-          role: defaultRole === 'team' ? 'team' : u.role,
+          role: u.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : u.role,
           name: u.name,
           email: u.email || undefined,
           phone: u.phone || undefined,
@@ -224,7 +174,7 @@ export async function resolveOrCreateUser(input: {
     return {
       id: row.id,
       thirdwebAddress: row.thirdweb_address,
-      role: defaultRole === 'team' ? 'team' : row.role,
+      role: row.role === 'admin' ? 'admin' : defaultRole === 'team' ? 'team' : row.role,
       name: row.name,
       email: row.email || undefined,
       phone: row.phone || undefined,
@@ -239,7 +189,7 @@ export async function resolveOrCreateUser(input: {
         name = COALESCE(NULLIF(${input.name || ''}, ''), users.name),
         email = COALESCE(NULLIF(${input.email || ''}, ''), users.email),
         phone = COALESCE(${input.phone || null}, users.phone),
-        role = CASE WHEN ${defaultRole} = 'team' THEN 'team' ELSE users.role END
+        role = CASE WHEN ${defaultRole} = 'team' AND users.role <> 'admin' THEN 'team' ELSE users.role END
     RETURNING id, thirdweb_address, role, name, email, phone
   `) as Array<{
     id: string;
@@ -261,25 +211,74 @@ export async function resolveOrCreateUser(input: {
   };
 }
 
+export async function listUsersForAdmin(): Promise<
+  (AppUser & { createdAt: string })[]
+> {
+  const sql = getSqlClient();
+
+  const rows = (await sql`
+    SELECT id, thirdweb_address, role, name, email, phone, created_at
+    FROM users
+    ORDER BY created_at DESC
+  `) as {
+    id: string;
+    thirdweb_address: string;
+    role: 'customer' | 'team' | 'admin';
+    name: string;
+    email: string | null;
+    phone: string | null;
+    created_at: Date | string;
+  }[];
+
+  return rows.map((row) => ({
+    id: row.id,
+    thirdwebAddress: row.thirdweb_address,
+    role: row.role,
+    name: row.name,
+    email: row.email || undefined,
+    phone: row.phone || undefined,
+    createdAt:
+      row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at),
+  }));
+}
+
+export async function updateUserRoleByAdmin(
+  targetUserId: string,
+  role: UserRole
+): Promise<AppUser | null> {
+  const sql = getSqlClient();
+  if (!UUID_REGEX.test(targetUserId)) return null;
+
+  const [row] = (await sql`
+    UPDATE users
+    SET role = ${role}
+    WHERE id = ${targetUserId}::uuid
+    RETURNING id, thirdweb_address, role, name, email, phone
+  `) as {
+    id: string;
+    thirdweb_address: string;
+    role: 'customer' | 'team' | 'admin';
+    name: string;
+    email: string | null;
+    phone: string | null;
+  }[];
+
+  if (!row) return null;
+  return {
+    id: row.id,
+    thirdwebAddress: row.thirdweb_address,
+    role: row.role,
+    name: row.name,
+    email: row.email || undefined,
+    phone: row.phone || undefined,
+  };
+}
+
 export async function listOrdersForRole(params: {
   role: 'customer' | 'team' | 'admin';
   customerId?: string;
 }): Promise<KanbanOrder[]> {
   const sql = getSqlClient();
-
-  if (!sql) {
-    if (params.role === 'customer') {
-      return memoryOrders
-        .filter(
-          (o) =>
-            o.recordType === 'order' &&
-            o.stage !== 'prospeccao' &&
-            (!params.customerId || o.customerId === params.customerId)
-        )
-        .map((o) => ({ ...o, notes: undefined }));
-    }
-    return memoryOrders;
-  }
 
   if (params.role === 'customer') {
     if (!params.customerId) return [];
@@ -389,49 +388,6 @@ export async function createLeadRecord(input: {
           },
         ];
 
-  if (!sql) {
-    const orderId = `lead-${Date.now()}`;
-    const items: OrderItemSnapshot[] = snapshotInputs.map((item, idx) => ({
-      id: `item-${Date.now()}-${idx}`,
-      orderId,
-      sanityProductId: item.sanityProductId,
-      sanityBundleId: item.sanityBundleId,
-      productSku: item.productSku,
-      productName: item.productName,
-      productCategory: item.productCategory,
-      productTier: item.productTier,
-      unitPrice: item.unitPrice,
-      quantity: item.quantity ?? 1,
-      specifications: item.specifications ?? {},
-    }));
-    const created: KanbanOrder = {
-      _id: orderId,
-      customerId: resolvedCustomerId,
-      recordType: 'lead',
-      paymentStatus: 'pending',
-      customerName: input.customerName || 'Visitante do Site',
-      phone: input.phone || 'Via WhatsApp',
-      profile: input.profile,
-      stage: 'prospeccao',
-      productSummary: input.productSummary,
-      bedSize: input.bedSize,
-      fabricChoice: input.fabricChoice,
-      hasOutlets: input.hasOutlets,
-      addressStreet: input.addressStreet,
-      addressNumber: input.addressNumber,
-      addressComplement: input.addressComplement,
-      neighborhood: input.neighborhood || 'A informar',
-      city: input.city || 'São Paulo',
-      state: input.state || 'SP',
-      zipCode: input.zipCode,
-      regionZone: input.regionZone,
-      notes: input.notes,
-      items,
-    };
-    memoryOrders.unshift(created);
-    return created;
-  }
-
   if (resolvedCustomerId && !UUID_REGEX.test(resolvedCustomerId)) {
     const user = await resolveOrCreateUser({
       thirdwebAddress: resolvedCustomerId,
@@ -511,9 +467,6 @@ export async function createLeadRecord(input: {
 
 export async function getOrderById(id: string): Promise<KanbanOrder | null> {
   const sql = getSqlClient();
-  if (!sql) {
-    return memoryOrders.find((o) => o._id === id) || null;
-  }
 
   await sql`SELECT set_config('app.current_role', 'team', true)`;
   const rows = (await sql`
@@ -556,19 +509,6 @@ export async function updateOrderRecord(
   >
 ): Promise<KanbanOrder | null> {
   const sql = getSqlClient();
-
-  if (!sql) {
-    const idx = memoryOrders.findIndex((o) => o._id === id);
-    if (idx === -1) return null;
-    const isConverting =
-      patch.recordType === 'order' && memoryOrders[idx].recordType !== 'order';
-    memoryOrders[idx] = {
-      ...memoryOrders[idx],
-      ...patch,
-      convertedAt: isConverting ? new Date().toISOString() : memoryOrders[idx].convertedAt,
-    };
-    return memoryOrders[idx];
-  }
 
   const isConverting = patch.recordType === 'order';
   await sql`SELECT set_config('app.current_role', 'team', true)`;
