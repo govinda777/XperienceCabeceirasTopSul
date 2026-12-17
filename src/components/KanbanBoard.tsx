@@ -621,7 +621,7 @@ export function KanbanBoard({
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4">
           {routeGroups.length === 0 ? (
             <p className="text-xs text-grafite-suave">
               Agende uma data nos cards de <strong>Logística & Instalação</strong> para calcular as rotas do dia.
