@@ -65,12 +65,13 @@ export default function MyOrdersPage() {
   }, [account?.address]);
 
   const activeCustomerId = session?.id || null;
+  const activeActorAddress = session?.address || account?.address || activeCustomerId;
 
   useEffect(() => {
-    if (!activeCustomerId) return;
+    if (!activeCustomerId || !activeActorAddress) return;
     fetch(
-      `/api/orders?role=customer&customerId=${encodeURIComponent(activeCustomerId)}&actorAddress=${encodeURIComponent(activeCustomerId)}`,
-      { headers: { 'x-user-address': activeCustomerId } }
+      `/api/orders?role=customer&customerId=${encodeURIComponent(activeCustomerId)}&actorAddress=${encodeURIComponent(activeActorAddress)}`,
+      { headers: { 'x-user-address': activeActorAddress } }
     )
       .then((res) => res.json())
       .then((data) => {
@@ -88,7 +89,7 @@ export default function MyOrdersPage() {
           )
         );
       });
-  }, [activeCustomerId]);
+  }, [activeCustomerId, activeActorAddress]);
 
   const publicStages = KANBAN_STAGES.filter((s) => CUSTOMER_VISIBLE_STAGES.includes(s.id));
 
@@ -202,10 +203,10 @@ export default function MyOrdersPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-areia-borda bg-white p-4">
               <div>
                 <p className="text-xs font-semibold text-esmeralda">
-                  Isolamento de Dados Ativo (RLS)
+                  Olá, {displayName}!
                 </p>
                 <p className="text-xs text-grafite-suave">
-                  Exibindo apenas os pedidos vinculados a <strong>{userEmail || displayName}</strong>. Colunas internas da fábrica ficam ocultas.
+                  Acompanhe aqui o andamento da fabricação e a data agendada de instalação dos seus pedidos.
                 </p>
               </div>
             </div>

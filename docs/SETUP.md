@@ -121,10 +121,18 @@ Por padrão, toda conta nova autenticada via thirdweb entra com o perfil **`cust
    TEAM_ADDRESSES=0xEnderecoColaborador1,0xEnderecoColaborador2
    NEXT_PUBLIC_TEAM_ADDRESSES=0xEnderecoColaborador1,0xEnderecoColaborador2
    ```
-2. **Ou diretamente no Neon Postgres:**
+2. **Via script oficial do projeto (recomendado para promover `team` ou `admin`):**
+   ```bash
+   # Listar usuários já autenticados no banco
+   npm run user:role -- --list
+
+   # Promover para admin ou team pelo endereço thirdweb ou ID
+   npm run user:role -- 0xEnderecoDoColaborador admin
+   ```
+3. **Ou diretamente no Neon Postgres (SQL Editor):**
    ```sql
    UPDATE users
-   SET role = 'team' -- ou 'admin'
+   SET role = 'admin' -- ou 'team' / 'customer'
    WHERE LOWER(thirdweb_address) = LOWER('0xEnderecoDoColaborador');
    ```
 

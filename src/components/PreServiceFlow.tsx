@@ -136,7 +136,12 @@ export function PreServiceFlow() {
   const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
   const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];
 
-  async function handleCaptureLead() {
+  const [savingLead, setSavingLead] = useState(false);
+
+  async function handleCaptureLead(e: React.MouseEvent<HTMLAnchorElement>) {
+    e.preventDefault();
+    if (savingLead) return;
+    setSavingLead(true);
     try {
       const profileMap: Record<
         ProfileOption,
@@ -146,7 +151,7 @@ export function PreServiceFlow() {
         'Renovação Rápida da Cama': 'renovacao_rapida',
         'Arquiteto ou Designer': 'arquiteto_designer',
       };
-      await fetch('/api/leads', {
+      const res = await fetch('/api/leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -168,9 +173,14 @@ export function PreServiceFlow() {
             .join(' | ') || undefined,
         }),
       });
-      setLeadSaved(true);
+      if (res.ok) {
+        setLeadSaved(true);
+      }
     } catch {
       // Não bloqueia o redirecionamento para o WhatsApp
+    } finally {
+      setSavingLead(false);
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     }
   }
 
@@ -621,7 +631,11 @@ export function PreServiceFlow() {
               >
                 <MessageCircle className="h-4 w-4" />
                 <span>
-                  {leadSaved ? 'Lead salvo! Abrir WhatsApp' : 'Enviar Pré-Orçamento no WhatsApp'}
+                  {savingLead
+                    ? 'Salvando pré-orçamento...'
+                    : leadSaved
+                      ? 'Lead salvo! Abrir WhatsApp'
+                      : 'Enviar Pré-Orçamento no WhatsApp'}
                 </span>
               </a>
           </div>

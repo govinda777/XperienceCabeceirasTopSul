@@ -16,6 +16,8 @@
 | **Vitrine Estática (GitHub Pages)** | Preview público estático publicado via GitHub Actions | [https://govinda777.github.io/XperienceCabeceirasTopSul/](https://govinda777.github.io/XperienceCabeceirasTopSul/) |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
 | **Guia de Setup (Open Source)** | Passo a passo de Neon, Sanity (IaC + Seed), thirdweb e Go-Live na Vercel | [docs/SETUP.md](docs/SETUP.md) |
+| **Variáveis de Ambiente & Segurança** | Detalhamento do `.env.local`, exposição no GitHub Pages e conexão Neon | [docs/VARIAVEIS_AMBIENTE.md](docs/VARIAVEIS_AMBIENTE.md) |
+| **Controle de Acesso & Roles** | Como funciona `TEAM_ADDRESSES`, `admin`/`team`/`customer` e `npm run user:role` | [docs/CONTROLE_ACESSO_E_ROLES.md](docs/CONTROLE_ACESSO_E_ROLES.md) |
 | **Modelo de Dados (ER)** | Diagrama Entidade-Relacionamento, snapshot e RLS | [docs/MODELO_DADOS_ER.md](docs/MODELO_DADOS_ER.md) |
 | **ADR-0001** | Decisão arquitetural: Sanity + Neon, snapshot, RBAC/RLS e BDD | [docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md](docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md) |
 | **Guia de Arquitetura & BDD** | Consolidação das jornadas BDD, RBAC/RLS e comandos | [docs/GUIA_ARQUITETURA_E_TESTES.md](docs/GUIA_ARQUITETURA_E_TESTES.md) |

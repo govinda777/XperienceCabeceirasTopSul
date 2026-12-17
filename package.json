@@ -15,6 +15,7 @@
     "sanity:seed:prod": "node scripts/sanity/seed-sanity.mjs --dataset=production --confirm-production",
     "db:migrate:dry": "node scripts/db/migrate-neon.mjs --dry-run",
     "db:migrate": "node scripts/db/migrate-neon.mjs",
+    "user:role": "node scripts/db/set-user-role.mjs",
     "test:e2e": "playwright test",
     "test:e2e:report": "playwright test --reporter=html && playwright show-report",
     "test:report": "playwright show-report",

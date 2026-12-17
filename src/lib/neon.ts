@@ -151,12 +151,21 @@ export async function resolveOrCreateUser(input: {
     return created;
   }
 
-  const existingRows = (await sql`
-    SELECT id, thirdweb_address, role, name, email, phone
-    FROM users
-    WHERE LOWER(thirdweb_address) = ${normalized}
-    LIMIT 1
-  `) as Array<{
+  const existingRows = (
+    UUID_REGEX.test(normalized)
+      ? await sql`
+          SELECT id, thirdweb_address, role, name, email, phone
+          FROM users
+          WHERE id = ${normalized}::uuid OR LOWER(thirdweb_address) = ${normalized}
+          LIMIT 1
+        `
+      : await sql`
+          SELECT id, thirdweb_address, role, name, email, phone
+          FROM users
+          WHERE LOWER(thirdweb_address) = ${normalized}
+          LIMIT 1
+        `
+  ) as Array<{
     id: string;
     thirdweb_address: string;
     role: UserRole;
@@ -180,6 +189,11 @@ export async function resolveOrCreateUser(input: {
   const inserted = (await sql`
     INSERT INTO users (thirdweb_address, role, name, phone)
     VALUES (${normalized}, ${defaultRole}, ${input.name || 'Cliente Top Sul'}, ${input.phone || null})
+    ON CONFLICT (thirdweb_address) DO UPDATE
+      SET
+        name = COALESCE(NULLIF(${input.name || ''}, ''), users.name),
+        phone = COALESCE(${input.phone || null}, users.phone),
+        role = CASE WHEN ${defaultRole} = 'team' THEN 'team' ELSE users.role END
     RETURNING id, thirdweb_address, role, name, email, phone
   `) as Array<{
     id: string;

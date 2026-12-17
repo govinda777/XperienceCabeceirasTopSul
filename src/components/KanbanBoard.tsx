@@ -145,6 +145,7 @@ export function KanbanBoard({
     if (!newName.trim() || !newProduct.trim()) return;
 
     const payload = {
+      thirdwebAddress: actorAddress,
       customerName: newName.trim(),
       phone: newPhone.trim() || '(11) 90000-0000',
       profile: 'reforma_completa' as const,
@@ -159,11 +160,14 @@ export function KanbanBoard({
     try {
       const res = await fetch('/api/leads', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-user-address': actorAddress,
+        },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (data?.lead) {
+      if (res.ok && data?.lead) {
         setOrders((prev) => [data.lead, ...prev]);
       }
     } catch {
