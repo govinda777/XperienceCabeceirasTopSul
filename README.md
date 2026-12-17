@@ -16,7 +16,8 @@
 | **Produção (Vercel — Domínio Único)** | Aplicação completa (vitrine, pré-orçamento, `/meus-pedidos`, `/interno`, `/admin`, `/studio` e APIs) | [https://xperience-cabeceiras-top-sul.vercel.app/](https://xperience-cabeceiras-top-sul.vercel.app/) |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
 | **Guia de Setup (Open Source)** | Passo a passo de Neon, Sanity (IaC + Seed), thirdweb e Go-Live na Vercel | [docs/SETUP.md](docs/SETUP.md) |
-| **Variáveis de Ambiente & Segurança** | Detalhamento do `.env.local`, exposição no GitHub Pages e conexão Neon | [docs/VARIAVEIS_AMBIENTE.md](docs/VARIAVEIS_AMBIENTE.md) |
+| **Variáveis de Ambiente & Segurança** | Detalhamento do `.env.local` e conexão Neon | [docs/VARIAVEIS_AMBIENTE.md](docs/VARIAVEIS_AMBIENTE.md) |
+| **Domínios & DNS (Vercel)** | Como apontar novos domínios/subdomínios, thirdweb Allowed Domains e Sanity CORS | [docs/DOMINIOS_E_DNS.md](docs/DOMINIOS_E_DNS.md) |
 | **Controle de Acesso & Roles** | Como funciona `TEAM_ADDRESSES`, `admin`/`team`/`customer` e `npm run user:role` | [docs/CONTROLE_ACESSO_E_ROLES.md](docs/CONTROLE_ACESSO_E_ROLES.md) |
 | **Modelo de Dados (ER)** | Diagrama Entidade-Relacionamento, snapshot e RLS | [docs/MODELO_DADOS_ER.md](docs/MODELO_DADOS_ER.md) |
 | **ADR-0001** | Decisão arquitetural: Sanity + Neon, snapshot, RBAC/RLS e BDD | [docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md](docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md) |
