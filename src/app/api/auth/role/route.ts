@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     const user = await resolveOrCreateUser({
       thirdwebAddress: String(body.address),
       name: body.name ? String(body.name) : undefined,
+      email: body.email ? String(body.email) : undefined,
       phone: body.phone ? String(body.phone) : undefined,
     });
     return NextResponse.json({

@@ -21,13 +21,14 @@ export function inferLocalRole(address: string): ClientUserRole {
 export async function fetchSessionRole(
   address: string,
   name?: string,
-  phone?: string
+  phone?: string,
+  email?: string
 ): Promise<ClientSessionInfo> {
   try {
     const res = await fetch('/api/auth/role', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ address, name, phone }),
+      body: JSON.stringify({ address, name, phone, email }),
     });
     if (res.ok) {
       const data = await res.json();

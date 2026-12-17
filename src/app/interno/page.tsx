@@ -38,7 +38,12 @@ export default function InternalPortalPage() {
       if (account?.address) {
         setCheckingRole(true);
         try {
-          const resolved = await fetchSessionRole(account.address, displayName || undefined);
+          const resolved = await fetchSessionRole(
+            account.address,
+            displayName || undefined,
+            undefined,
+            userEmail || undefined
+          );
           if (active) setSession(resolved);
         } finally {
           if (active) setCheckingRole(false);
@@ -51,7 +56,7 @@ export default function InternalPortalPage() {
     return () => {
       active = false;
     };
-  }, [account?.address, displayName]);
+  }, [account?.address, displayName, userEmail]);
 
   const isCollaborator = Boolean(session?.isCollaborator);
 

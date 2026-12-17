@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS orders (
   record_type TEXT NOT NULL DEFAULT 'lead' CHECK (record_type IN ('lead', 'order')),
   converted_at TIMESTAMPTZ,
   payment_status TEXT NOT NULL DEFAULT 'pending' CHECK (payment_status IN ('pending', 'partial', 'paid', 'refunded')),
+  payment_code TEXT,
   customer_name TEXT NOT NULL,
   phone TEXT NOT NULL,
   profile TEXT NOT NULL DEFAULT 'reforma_completa',
@@ -33,6 +34,7 @@ CREATE TABLE IF NOT EXISTS orders (
   fabrication_substage TEXT CHECK (
     fabrication_substage IN ('corte_marcenaria', 'estofamento', 'acabamento', 'checklist_qualidade')
   ),
+  fabrication_completed BOOLEAN NOT NULL DEFAULT FALSE,
   product_summary TEXT NOT NULL,
   bed_size TEXT NOT NULL,
   fabric_choice TEXT NOT NULL,

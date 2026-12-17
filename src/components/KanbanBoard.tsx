@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   Calendar,
   ChevronRight,
   CreditCard,
   Fuel,
+  Lock,
   MapPin,
   Plus,
   Route,
@@ -23,26 +25,16 @@ import {
   type SchedulePeriod,
 } from '@/types/order';
 import { cn } from '@/lib/utils';
+import {
+  getTransitionBlockReason,
+  groupLogisticsRoutes,
+  PERIOD_ORDER,
+} from '@/domain/order-rules';
 
 const PERIOD_LABELS: Record<SchedulePeriod, string> = {
   manha: 'Manhã (08h–12h)',
   tarde: 'Tarde (13h–17h)',
   noite: 'Noite (18h–21h)',
-};
-
-const PERIOD_ORDER: Record<SchedulePeriod, number> = {
-  manha: 1,
-  tarde: 2,
-  noite: 3,
-};
-
-const ZONE_DISTANCE_ESTIMATE_KM: Record<RegionZone, number> = {
-  'Zona Sul': 12,
-  'Zona Oeste': 18,
-  Centro: 15,
-  'Zona Leste': 24,
-  'Zona Norte': 22,
-  'Grande SP': 32,
 };
 
 export function KanbanBoard({
@@ -59,6 +51,33 @@ export function KanbanBoard({
   const [newProduct, setNewProduct] = useState('');
   const [newNeighborhood, setNewNeighborhood] = useState('');
   const [newZone, setNewZone] = useState<RegionZone>('Zona Sul');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [healthResult, setHealthResult] = useState<{
+    status: string;
+    checks: Record<string, { status: string; latencyMs?: number; detail: string }>;
+  } | null>(null);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+
+  async function runHealthCheck() {
+    setCheckingHealth(true);
+    try {
+      const res = await fetch(`/api/health?actorAddress=${encodeURIComponent(actorAddress)}`, {
+        headers: { 'x-user-address': actorAddress },
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      setHealthResult(data);
+    } catch {
+      setHealthResult({
+        status: 'unhealthy',
+        checks: {
+          api: { status: 'error', detail: 'Falha ao chamar /api/health' },
+        },
+      });
+    } finally {
+      setCheckingHealth(false);
+    }
+  }
 
   useEffect(() => {
     fetch(`/api/orders?role=team&actorAddress=${encodeURIComponent(actorAddress)}`, {
@@ -73,9 +92,10 @@ export function KanbanBoard({
       .catch(() => {});
   }, [actorAddress]);
 
-  async function persistPatch(id: string, patch: Partial<KanbanOrder>) {
+  async function persistPatch(id: string, patch: Partial<KanbanOrder>): Promise<boolean> {
+    setActionError(null);
     try {
-      await fetch('/api/orders', {
+      const res = await fetch('/api/orders', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -83,16 +103,35 @@ export function KanbanBoard({
         },
         body: JSON.stringify({ id, actorAddress, patch }),
       });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setActionError(data?.message || 'Não foi possível atualizar o pedido.');
+        return false;
+      }
+      return true;
     } catch {
-      // Mantém estado otimista
+      return false;
     }
   }
 
-  function moveStage(orderId: string, nextStage: KanbanStage) {
+  function getCardBlockReason(order: KanbanOrder, nextStage?: KanbanStage): string | null {
+    if (!nextStage) return null;
+    return getTransitionBlockReason(order, { stage: nextStage });
+  }
+
+  async function moveStage(orderId: string, nextStage: KanbanStage) {
+    const current = orders.find((o) => o._id === orderId);
+    if (!current) return;
+    const blockReason = getCardBlockReason(current, nextStage);
+    if (blockReason) {
+      setActionError(blockReason);
+      return;
+    }
     const patch: Partial<KanbanOrder> = {
       stage: nextStage,
       ...(nextStage === 'orcamento_aprovado' ? { recordType: 'order' } : {}),
     };
+    const previousOrders = orders;
     setOrders((prev) =>
       prev.map((order) => {
         if (order._id !== orderId) return order;
@@ -106,7 +145,10 @@ export function KanbanBoard({
         };
       })
     );
-    void persistPatch(orderId, patch);
+    const ok = await persistPatch(orderId, patch);
+    if (!ok) {
+      setOrders(previousOrders);
+    }
   }
 
   function updateSubstage(orderId: string, substage: FabricationSubstage) {
@@ -118,6 +160,15 @@ export function KanbanBoard({
     void persistPatch(orderId, { fabricationSubstage: substage });
   }
 
+  function updateFabricationCompleted(orderId: string, fabricationCompleted: boolean) {
+    setOrders((prev) =>
+      prev.map((order) =>
+        order._id === orderId ? { ...order, fabricationCompleted } : order
+      )
+    );
+    void persistPatch(orderId, { fabricationCompleted });
+  }
+
   function updatePaymentStatus(orderId: string, paymentStatus: PaymentStatus) {
     setOrders((prev) =>
       prev.map((order) =>
@@ -125,6 +176,17 @@ export function KanbanBoard({
       )
     );
     void persistPatch(orderId, { paymentStatus });
+  }
+
+  function updatePaymentCode(orderId: string, paymentCode: string, persist = false) {
+    setOrders((prev) =>
+      prev.map((order) =>
+        order._id === orderId ? { ...order, paymentCode } : order
+      )
+    );
+    if (persist) {
+      void persistPatch(orderId, { paymentCode });
+    }
   }
 
   function updateSchedule(
@@ -188,39 +250,7 @@ export function KanbanBoard({
     setShowNewForm(false);
   }
 
-  const routeGroups = useMemo(() => {
-    const logisticsOrders = orders.filter(
-      (o) => o.stage === 'logistica_instalacao' && o.scheduledDate
-    );
-
-    const byDate = new Map<string, KanbanOrder[]>();
-    for (const item of logisticsOrders) {
-      const key = item.scheduledDate || 'Sem data';
-      const list = byDate.get(key) || [];
-      list.push(item);
-      byDate.set(key, list);
-    }
-
-    return Array.from(byDate.entries()).map(([date, list]) => {
-      const sorted = [...list].sort(
-        (a, b) =>
-          (PERIOD_ORDER[a.scheduledPeriod || 'manha'] || 9) -
-          (PERIOD_ORDER[b.scheduledPeriod || 'manha'] || 9)
-      );
-      const uniqueZones = new Set(sorted.map((o) => o.regionZone));
-      const sameZoneOptimized = sorted.length > 1 && uniqueZones.size === 1;
-      const estimatedKmSaved = sameZoneOptimized
-        ? ZONE_DISTANCE_ESTIMATE_KM[sorted[0].regionZone]
-        : 0;
-
-      return {
-        date,
-        orders: sorted,
-        sameZoneOptimized,
-        estimatedKmSaved,
-      };
-    });
-  }, [orders]);
+  const routeGroups = useMemo(() => groupLogisticsRoutes(orders), [orders]);
 
   return (
     <div className="space-y-8">
@@ -235,15 +265,75 @@ export function KanbanBoard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowNewForm((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda px-4 py-2 text-xs font-semibold text-white transition hover:bg-esmeralda-hover"
-        >
-          <Plus className="h-4 w-4" />
-          Novo Pedido / Lead
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={runHealthCheck}
+            disabled={checkingHealth}
+            className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-areia-linho px-4 py-2 text-xs font-semibold text-grafite-noturno transition hover:bg-areia-suave disabled:opacity-60"
+          >
+            <Activity className="h-4 w-4 text-esmeralda" />
+            {checkingHealth ? 'Verificando...' : 'Health Check'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowNewForm((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda px-4 py-2 text-xs font-semibold text-white transition hover:bg-esmeralda-hover"
+          >
+            <Plus className="h-4 w-4" />
+            Novo Pedido / Lead
+          </button>
+        </div>
       </div>
+
+      {actionError && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">
+          {actionError}
+        </div>
+      )}
+
+      {healthResult && (
+        <div className="rounded-2xl border border-areia-borda bg-white p-4 shadow-sm">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-grafite-noturno">
+              Saúde da Infraestrutura:{' '}
+              <span
+                className={
+                  healthResult.status === 'healthy' ? 'text-esmeralda' : 'text-red-700'
+                }
+              >
+                {healthResult.status.toUpperCase()}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setHealthResult(null)}
+              className="text-[11px] text-grafite-suave hover:text-grafite-noturno"
+            >
+              Fechar
+            </button>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-4">
+            {Object.entries(healthResult.checks).map(([service, info]) => (
+              <div
+                key={service}
+                className={cn(
+                  'rounded-xl border p-2.5 text-[11px]',
+                  info.status === 'ok'
+                    ? 'border-esmeralda/30 bg-esmeralda-claro/40 text-grafite-noturno'
+                    : 'border-red-200 bg-red-50 text-red-900'
+                )}
+              >
+                <div className="flex items-center justify-between font-semibold uppercase">
+                  <span>{service}</span>
+                  <span>{info.latencyMs !== undefined ? `${info.latencyMs}ms` : info.status}</span>
+                </div>
+                <p className="mt-1 text-[10px] opacity-80">{info.detail}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {showNewForm && (
         <form
@@ -306,7 +396,22 @@ export function KanbanBoard({
       {/* Colunas do Kanban */}
       <div className="grid gap-4 lg:grid-cols-5">
         {KANBAN_STAGES.map((stage, stageIndex) => {
-          const columnOrders = orders.filter((o) => o.stage === stage.id);
+          const rawColumnOrders = orders.filter((o) => o.stage === stage.id);
+          const columnOrders =
+            stage.id === 'logistica_instalacao'
+              ? [...rawColumnOrders].sort((a, b) => {
+                  const dateCmp = (a.scheduledDate || '9999-99-99').localeCompare(
+                    b.scheduledDate || '9999-99-99'
+                  );
+                  if (dateCmp !== 0) return dateCmp;
+                  const zoneCmp = a.regionZone.localeCompare(b.regionZone);
+                  if (zoneCmp !== 0) return zoneCmp;
+                  return (
+                    (PERIOD_ORDER[a.scheduledPeriod || 'manha'] || 9) -
+                    (PERIOD_ORDER[b.scheduledPeriod || 'manha'] || 9)
+                  );
+                })
+              : rawColumnOrders;
           const nextStage = KANBAN_STAGES[stageIndex + 1]?.id;
 
           return (
@@ -361,29 +466,39 @@ export function KanbanBoard({
                       {order.neighborhood} ({order.regionZone})
                     </p>
 
-                    <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-areia-borda pt-2">
-                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-grafite-suave">
-                        <CreditCard className="h-3 w-3 text-madeira" />
-                        Pagamento
-                      </span>
-                      <select
-                        value={order.paymentStatus}
-                        onChange={(e) =>
-                          updatePaymentStatus(order._id, e.target.value as PaymentStatus)
-                        }
-                        className="rounded-md border border-areia-borda bg-areia-linho/60 px-1.5 py-0.5 text-[10px] font-medium"
-                      >
-                        {Object.entries(PAYMENT_STATUS_LABELS).map(([key, label]) => (
-                          <option key={key} value={key}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="mt-2 space-y-1.5 border-t border-areia-borda pt-2">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-medium text-grafite-suave">
+                          <CreditCard className="h-3 w-3 text-madeira" />
+                          Pagamento
+                        </span>
+                        <select
+                          value={order.paymentStatus}
+                          onChange={(e) =>
+                            updatePaymentStatus(order._id, e.target.value as PaymentStatus)
+                          }
+                          className="rounded-md border border-areia-borda bg-areia-linho/60 px-1.5 py-0.5 text-[10px] font-medium"
+                        >
+                          {Object.entries(PAYMENT_STATUS_LABELS).map(([key, label]) => (
+                            <option key={key} value={key}>
+                              {label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <input
+                        type="text"
+                        value={order.paymentCode || ''}
+                        onChange={(e) => updatePaymentCode(order._id, e.target.value, false)}
+                        onBlur={(e) => updatePaymentCode(order._id, e.target.value, true)}
+                        placeholder="Código do pagamento (ex: PIX-123)"
+                        className="w-full rounded-lg border border-areia-borda bg-areia-linho/40 px-2 py-1 text-[10px] outline-none focus:border-esmeralda"
+                      />
                     </div>
 
                     {order.stage === 'fabricacao' && (
-                      <div className="mt-2.5 border-t border-areia-borda pt-2">
-                        <label className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase text-madeira">
+                      <div className="mt-2.5 space-y-2 border-t border-areia-borda pt-2">
+                        <label className="flex items-center gap-1 text-[10px] font-semibold uppercase text-madeira">
                           <Wrench className="h-3 w-3" />
                           Subetapa da Fábrica
                         </label>
@@ -400,6 +515,17 @@ export function KanbanBoard({
                             </option>
                           ))}
                         </select>
+                        <label className="flex cursor-pointer items-center gap-2 text-[10px] font-medium text-grafite-noturno">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(order.fabricationCompleted)}
+                            onChange={(e) =>
+                              updateFabricationCompleted(order._id, e.target.checked)
+                            }
+                            className="h-3.5 w-3.5 rounded border-areia-borda text-esmeralda focus:ring-esmeralda"
+                          />
+                          <span>Subetapa da Fábrica concluída</span>
+                        </label>
                       </div>
                     )}
 
@@ -431,20 +557,30 @@ export function KanbanBoard({
                       </div>
                     )}
 
-                    {nextStage && (
-                      <button
-                        type="button"
-                        onClick={() => moveStage(order._id, nextStage)}
-                        className="mt-3 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-areia-borda bg-areia-linho py-1.5 text-[11px] font-semibold text-grafite-noturno transition hover:bg-esmeralda hover:text-white"
-                      >
-                        <span>
-                          {order.stage === 'prospeccao'
-                            ? 'Converter Lead em Pedido'
-                            : 'Avançar etapa'}
-                        </span>
-                        <ChevronRight className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                    {nextStage && (() => {
+                      const blockReason = getCardBlockReason(order, nextStage);
+                      return (
+                        <div className="mt-3 space-y-1">
+                          <button
+                            type="button"
+                            disabled={Boolean(blockReason)}
+                            onClick={() => moveStage(order._id, nextStage)}
+                            className="inline-flex w-full items-center justify-center gap-1 rounded-lg border border-areia-borda bg-areia-linho py-1.5 text-[11px] font-semibold text-grafite-noturno transition hover:bg-esmeralda hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-areia-linho disabled:hover:text-grafite-noturno"
+                          >
+                            {blockReason ? <Lock className="h-3 w-3" /> : null}
+                            <span>
+                              {order.stage === 'prospeccao'
+                                ? 'Converter Lead em Pedido'
+                                : 'Avançar etapa'}
+                            </span>
+                            <ChevronRight className="h-3.5 w-3.5" />
+                          </button>
+                          {blockReason && (
+                            <p className="text-[10px] leading-tight text-amber-800">{blockReason}</p>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
                 ))}
               </div>
@@ -479,7 +615,7 @@ export function KanbanBoard({
           ) : (
             routeGroups.map((group) => (
               <div
-                key={group.date}
+                key={group.key}
                 className={cn(
                   'rounded-2xl border p-4',
                   group.sameZoneOptimized
@@ -487,9 +623,9 @@ export function KanbanBoard({
                     : 'border-areia-borda bg-areia-linho/50'
                 )}
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-bold text-grafite-noturno">
-                    Rota do dia {group.date}
+                    {group.date} · {group.regionZone}
                   </span>
                   {group.sameZoneOptimized ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-esmeralda px-2.5 py-0.5 text-[11px] font-semibold text-white">

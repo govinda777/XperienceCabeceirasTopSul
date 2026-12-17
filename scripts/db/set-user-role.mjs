@@ -48,8 +48,9 @@ async function main() {
     UPDATE users
     SET role = ${role}
     WHERE LOWER(thirdweb_address) = ${normalized}
+       OR LOWER(email) = ${normalized}
        OR id::text = ${normalized}
-    RETURNING id, thirdweb_address, role, name
+    RETURNING id, thirdweb_address, role, name, email
   `;
 
   if (!updated[0]) {

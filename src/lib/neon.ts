@@ -20,11 +20,13 @@ interface DbOrderRow {
   converted_at: string | null;
   record_type: KanbanOrder['recordType'];
   payment_status: KanbanOrder['paymentStatus'];
+  payment_code: string | null;
   customer_name: string;
   phone: string;
   profile: KanbanOrder['profile'];
   stage: KanbanOrder['stage'];
   fabrication_substage: KanbanOrder['fabricationSubstage'] | null;
+  fabrication_completed: boolean;
   product_summary: string;
   bed_size: string;
   fabric_choice: string;
@@ -50,11 +52,13 @@ function mapRowToOrder(row: DbOrderRow, items?: OrderItemSnapshot[]): KanbanOrde
     convertedAt: row.converted_at ? String(row.converted_at) : undefined,
     recordType: row.record_type,
     paymentStatus: row.payment_status,
+    paymentCode: row.payment_code || undefined,
     customerName: row.customer_name,
     phone: row.phone,
     profile: row.profile,
     stage: row.stage,
     fabricationSubstage: row.fabrication_substage || undefined,
+    fabricationCompleted: Boolean(row.fabrication_completed),
     productSummary: row.product_summary,
     bedSize: row.bed_size,
     fabricChoice: row.fabric_choice,
@@ -67,7 +71,11 @@ function mapRowToOrder(row: DbOrderRow, items?: OrderItemSnapshot[]): KanbanOrde
     state: row.state || undefined,
     zipCode: row.zip_code || undefined,
     regionZone: row.region_zone,
-    scheduledDate: row.scheduled_date ? String(row.scheduled_date).slice(0, 10) : undefined,
+    scheduledDate: row.scheduled_date
+      ? (row.scheduled_date as unknown) instanceof Date
+        ? (row.scheduled_date as unknown as Date).toISOString().slice(0, 10)
+        : String(row.scheduled_date).slice(0, 10)
+      : undefined,
     scheduledPeriod: row.scheduled_period || undefined,
     notes: row.notes || undefined,
     items,
@@ -131,6 +139,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export async function resolveOrCreateUser(input: {
   thirdwebAddress: string;
   name?: string;
+  email?: string;
   phone?: string;
 }): Promise<AppUser> {
   const normalized = input.thirdwebAddress.trim().toLowerCase();
@@ -139,12 +148,16 @@ export async function resolveOrCreateUser(input: {
 
   if (!sql) {
     const existing = memoryUsers.get(normalized);
-    if (existing) return existing;
+    if (existing) {
+      if (input.email && !existing.email) existing.email = input.email;
+      return existing;
+    }
     const created: AppUser = {
       id: normalized,
       thirdwebAddress: normalized,
       role: defaultRole,
       name: input.name || 'Cliente Top Sul',
+      email: input.email,
       phone: input.phone,
     };
     memoryUsers.set(normalized, created);
@@ -176,6 +189,38 @@ export async function resolveOrCreateUser(input: {
 
   if (existingRows[0]) {
     const row = existingRows[0];
+    const shouldBackfillEmail = Boolean(input.email && !row.email);
+    const shouldBackfillName = Boolean(
+      input.name && (!row.name || row.name === 'Cliente Top Sul')
+    );
+    if (shouldBackfillEmail || shouldBackfillName) {
+      const updated = (await sql`
+        UPDATE users
+        SET
+          email = COALESCE(NULLIF(${input.email || ''}, ''), email),
+          name = COALESCE(NULLIF(${input.name || ''}, ''), name)
+        WHERE id = ${row.id}::uuid
+        RETURNING id, thirdweb_address, role, name, email, phone
+      `) as Array<{
+        id: string;
+        thirdweb_address: string;
+        role: UserRole;
+        name: string;
+        email: string | null;
+        phone: string | null;
+      }>;
+      if (updated[0]) {
+        const u = updated[0];
+        return {
+          id: u.id,
+          thirdwebAddress: u.thirdweb_address,
+          role: defaultRole === 'team' ? 'team' : u.role,
+          name: u.name,
+          email: u.email || undefined,
+          phone: u.phone || undefined,
+        };
+      }
+    }
     return {
       id: row.id,
       thirdwebAddress: row.thirdweb_address,
@@ -187,11 +232,12 @@ export async function resolveOrCreateUser(input: {
   }
 
   const inserted = (await sql`
-    INSERT INTO users (thirdweb_address, role, name, phone)
-    VALUES (${normalized}, ${defaultRole}, ${input.name || 'Cliente Top Sul'}, ${input.phone || null})
+    INSERT INTO users (thirdweb_address, role, name, email, phone)
+    VALUES (${normalized}, ${defaultRole}, ${input.name || 'Cliente Top Sul'}, ${input.email || null}, ${input.phone || null})
     ON CONFLICT (thirdweb_address) DO UPDATE
       SET
         name = COALESCE(NULLIF(${input.name || ''}, ''), users.name),
+        email = COALESCE(NULLIF(${input.email || ''}, ''), users.email),
         phone = COALESCE(${input.phone || null}, users.phone),
         role = CASE WHEN ${defaultRole} = 'team' THEN 'team' ELSE users.role END
     RETURNING id, thirdweb_address, role, name, email, phone
@@ -244,9 +290,9 @@ export async function listOrdersForRole(params: {
     }
     await sql`SELECT set_config('app.current_role', 'customer', true), set_config('app.current_user_id', ${resolvedCustomerUuid}, true)`;
     const rows = (await sql`
-      SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status,
-             customer_name, phone, profile, stage, fabrication_substage, product_summary,
-             bed_size, fabric_choice, has_outlets, address_street, address_number,
+      SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
+             customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+             product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
              address_complement, neighborhood, city, state, zip_code, region_zone,
              scheduled_date, scheduled_period
       FROM orders
@@ -260,9 +306,9 @@ export async function listOrdersForRole(params: {
 
   await sql`SELECT set_config('app.current_role', ${params.role}, true)`;
   const rows = (await sql`
-    SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status,
-           customer_name, phone, profile, stage, fabrication_substage, product_summary,
-           bed_size, fabric_choice, has_outlets, address_street, address_number,
+    SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
+           customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+           product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
            address_complement, neighborhood, city, state, zip_code, region_zone,
            scheduled_date, scheduled_period, notes
     FROM orders
@@ -463,6 +509,27 @@ export async function createLeadRecord(input: {
   return mapRowToOrder(orderRow, savedItems);
 }
 
+export async function getOrderById(id: string): Promise<KanbanOrder | null> {
+  const sql = getSqlClient();
+  if (!sql) {
+    return memoryOrders.find((o) => o._id === id) || null;
+  }
+
+  await sql`SELECT set_config('app.current_role', 'team', true)`;
+  const rows = (await sql`
+    SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
+           customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+           product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
+           address_complement, neighborhood, city, state, zip_code, region_zone,
+           scheduled_date, scheduled_period, notes
+    FROM orders
+    WHERE id = ${id}::uuid
+    LIMIT 1
+  `) as DbOrderRow[];
+
+  return rows[0] ? mapRowToOrder(rows[0]) : null;
+}
+
 export async function updateOrderRecord(
   id: string,
   patch: Partial<
@@ -470,8 +537,10 @@ export async function updateOrderRecord(
       KanbanOrder,
       | 'stage'
       | 'fabricationSubstage'
+      | 'fabricationCompleted'
       | 'recordType'
       | 'paymentStatus'
+      | 'paymentCode'
       | 'scheduledDate'
       | 'scheduledPeriod'
       | 'customerId'
@@ -508,8 +577,10 @@ export async function updateOrderRecord(
     SET
       stage = COALESCE(${patch.stage ?? null}, stage),
       fabrication_substage = COALESCE(${patch.fabricationSubstage ?? null}, fabrication_substage),
+      fabrication_completed = COALESCE(${patch.fabricationCompleted ?? null}, fabrication_completed),
       record_type = COALESCE(${patch.recordType ?? null}, record_type),
       payment_status = COALESCE(${patch.paymentStatus ?? null}, payment_status),
+      payment_code = COALESCE(${patch.paymentCode ?? null}, payment_code),
       scheduled_date = COALESCE(${patch.scheduledDate ?? null}::date, scheduled_date),
       scheduled_period = COALESCE(${patch.scheduledPeriod ?? null}, scheduled_period),
       assigned_to = COALESCE(${patch.assignedTo && UUID_REGEX.test(patch.assignedTo) ? patch.assignedTo : null}::uuid, assigned_to),
@@ -523,9 +594,9 @@ export async function updateOrderRecord(
       converted_at = CASE WHEN ${isConverting} AND converted_at IS NULL THEN NOW() ELSE converted_at END,
       updated_at = NOW()
     WHERE id = ${id}::uuid
-    RETURNING id, customer_id, assigned_to, converted_at, record_type, payment_status,
-              customer_name, phone, profile, stage, fabrication_substage, product_summary,
-              bed_size, fabric_choice, has_outlets, address_street, address_number,
+    RETURNING id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
+              customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+              product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
               address_complement, neighborhood, city, state, zip_code, region_zone,
               scheduled_date, scheduled_period, notes
   `) as DbOrderRow[];

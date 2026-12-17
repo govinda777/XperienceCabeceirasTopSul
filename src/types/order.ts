@@ -46,11 +46,13 @@ export interface KanbanOrder {
   convertedAt?: string;
   recordType: RecordType;
   paymentStatus: PaymentStatus;
+  paymentCode?: string;
   customerName: string;
   phone: string;
   profile: 'reforma_completa' | 'renovacao_rapida' | 'arquiteto_designer';
   stage: KanbanStage;
   fabricationSubstage?: FabricationSubstage;
+  fabricationCompleted?: boolean;
   productSummary: string;
   bedSize: string;
   fabricChoice: string;

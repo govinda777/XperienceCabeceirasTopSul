@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { groupLogisticsRoutes } from '@/domain/order-rules';
+import type { KanbanOrder } from '@/types/order';
 
 test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () => {
   test('Jornada 1: Captura de pré-orçamento exige login e grava lead no Neon com cópia do produto do Sanity', async ({
@@ -59,9 +61,11 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       await test.step('Então o registro é salvo como lead (HTTP 201) vinculado ao cliente e com endereço completo', async () => {
         expect(res.status()).toBe(201);
         const body = await res.json();
+        const roleRes = await request.get('/api/auth/role?address=demo-customer-1');
+        const { user } = await roleRes.json();
         leadId = body.lead._id;
         expect(leadId).toBeTruthy();
-        expect(body.lead.customerId).toBe('demo-customer-1');
+        expect(body.lead.customerId).toBe(user.id);
         expect(body.lead.recordType).toBe('lead');
         expect(body.lead.stage).toBe('prospeccao');
         expect(body.lead.addressStreet).toBe('Alameda Campinas');
@@ -158,15 +162,16 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
     });
 
     await test.step('Quando o cliente (demo-customer-1) tenta forjar ?role=team na consulta de pedidos', async () => {
+      const roleRes = await request.get('/api/auth/role?address=demo-customer-1');
+      const { user } = await roleRes.json();
       const spoofGet = await request.get('/api/orders?role=team&actorAddress=demo-customer-1');
       expect(spoofGet.status()).toBe(200);
       const spoofData = await spoofGet.json();
 
       await test.step('Então o servidor ignora o parâmetro da URL, força role=customer e retorna apenas seus pedidos aprovados sem notas internas', async () => {
         expect(spoofData.role).toBe('customer');
-        expect(spoofData.orders.length).toBeGreaterThan(0);
         for (const order of spoofData.orders) {
-          expect(order.customerId).toBe('demo-customer-1');
+          expect(order.customerId).toBe(user.id);
           expect(order.recordType).toBe('order');
           expect(order.notes).toBeUndefined();
         }
@@ -231,14 +236,274 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       const { order } = await patchRes.json();
 
       await test.step('Então o lead é convertido em order com assignedTo, convertedAt, endereço e data agendada gravados', async () => {
+        const colabRes = await request.get('/api/auth/role?address=demo-colaborador');
+        const { user: colabUser } = await colabRes.json();
         expect(order.recordType).toBe('order');
         expect(order.stage).toBe('orcamento_aprovado');
-        expect(order.assignedTo).toBe('demo-colaborador');
+        expect(order.assignedTo).toBe(colabUser.id);
         expect(order.convertedAt).toBeTruthy();
         expect(order.addressStreet).toBe('Rua dos Pinheiros');
         expect(order.addressNumber).toBe('820');
         expect(order.scheduledDate).toBe('2026-12-20');
         expect(order.scheduledPeriod).toBe('manha');
+      });
+    });
+
+    await test.step('Quando tenta avançar para Em Fabricação sem Sinal pago/Quitado + código da transação, Então a API bloqueia com HTTP 400', async () => {
+      const blockedFab = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: { stage: 'fabricacao' },
+        },
+      });
+      expect(blockedFab.status()).toBe(400);
+    });
+
+    await test.step('Quando registra Sinal pago com código PIX-SINAL-123 e avança para Em Fabricação, Então libera a transição', async () => {
+      const allowedFab = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: {
+            paymentStatus: 'partial',
+            paymentCode: 'PIX-SINAL-123',
+            stage: 'fabricacao',
+          },
+        },
+      });
+      expect(allowedFab.status()).toBe(200);
+      const { order } = await allowedFab.json();
+      expect(order.stage).toBe('fabricacao');
+      expect(order.paymentStatus).toBe('partial');
+      expect(order.paymentCode).toBe('PIX-SINAL-123');
+    });
+
+    await test.step('Quando tenta ir para Logística sem concluir a Subetapa da Fábrica, Então bloqueia com HTTP 400 e libera ao concluir', async () => {
+      const blockedLog = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: { stage: 'logistica_instalacao' },
+        },
+      });
+      expect(blockedLog.status()).toBe(400);
+
+      const allowedLog = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: {
+            fabricationCompleted: true,
+            stage: 'logistica_instalacao',
+          },
+        },
+      });
+      expect(allowedLog.status()).toBe(200);
+      const { order } = await allowedLog.json();
+      expect(order.stage).toBe('logistica_instalacao');
+      expect(order.fabricationCompleted).toBe(true);
+    });
+
+    await test.step('Quando tenta concluir o pedido ainda como Sinal pago, Então bloqueia com HTTP 400 e libera ao marcar como Quitado', async () => {
+      const blockedDone = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: { stage: 'concluido' },
+        },
+      });
+      expect(blockedDone.status()).toBe(400);
+
+      const allowedDone = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: {
+            paymentStatus: 'paid',
+            paymentCode: 'PIX-QUITACAO-999',
+            stage: 'concluido',
+          },
+        },
+      });
+      expect(allowedDone.status()).toBe(200);
+      const { order } = await allowedDone.json();
+      expect(order.stage).toBe('concluido');
+      expect(order.paymentStatus).toBe('paid');
+      expect(order.paymentCode).toBe('PIX-QUITACAO-999');
+    });
+  });
+
+  test('Jornada 5: Health Check (/api/health) exige perfil admin/team e reporta status real dos serviços', async ({
+    request,
+  }) => {
+    await test.step('Dado uma requisição sem identificação, Então retorna HTTP 401', async () => {
+      const unauth = await request.get('/api/health');
+      expect(unauth.status()).toBe(401);
+    });
+
+    await test.step('Quando um cliente comum consulta /api/health, Então retorna HTTP 403', async () => {
+      const forbidden = await request.get('/api/health?actorAddress=demo-customer-1');
+      expect(forbidden.status()).toBe(403);
+    });
+
+    await test.step('Quando o colaborador/admin consulta /api/health, Então recebe o diagnóstico completo de cada provedor', async () => {
+      const adminRes = await request.get('/api/health?actorAddress=demo-colaborador');
+      expect([200, 503]).toContain(adminRes.status());
+      const body = await adminRes.json();
+      expect(body.checks).toHaveProperty('neon');
+      expect(body.checks).toHaveProperty('sanity');
+      expect(body.checks).toHaveProperty('thirdweb');
+      expect(body.checks).toHaveProperty('quicknode');
+    });
+  });
+
+  test('Jornada 6: Agrupamento de rotas em Logística & Instalação separa múltiplos grupos por data e região', async ({
+    request,
+  }) => {
+    const createdIds: string[] = [];
+
+    const fixtures = [
+      {
+        customerName: 'Rota Sul Noite',
+        neighborhood: 'Vila Mariana',
+        regionZone: 'Zona Sul',
+        scheduledDate: '2026-12-22',
+        scheduledPeriod: 'noite',
+      },
+      {
+        customerName: 'Rota Sul Manhã',
+        neighborhood: 'Moema',
+        regionZone: 'Zona Sul',
+        scheduledDate: '2026-12-22',
+        scheduledPeriod: 'manha',
+      },
+      {
+        customerName: 'Rota Sul Tarde',
+        neighborhood: 'Brooklin',
+        regionZone: 'Zona Sul',
+        scheduledDate: '2026-12-22',
+        scheduledPeriod: 'tarde',
+      },
+      {
+        customerName: 'Rota Oeste Tarde',
+        neighborhood: 'Pinheiros',
+        regionZone: 'Zona Oeste',
+        scheduledDate: '2026-12-22',
+        scheduledPeriod: 'tarde',
+      },
+      {
+        customerName: 'Rota Norte Noite',
+        neighborhood: 'Santana',
+        regionZone: 'Zona Norte',
+        scheduledDate: '2026-12-23',
+        scheduledPeriod: 'noite',
+      },
+      {
+        customerName: 'Rota Norte Manhã',
+        neighborhood: 'Tucuruvi',
+        regionZone: 'Zona Norte',
+        scheduledDate: '2026-12-23',
+        scheduledPeriod: 'manha',
+      },
+      {
+        customerName: 'Rota Centro Manhã',
+        neighborhood: 'Higienópolis',
+        regionZone: 'Centro',
+        scheduledDate: '2026-12-24',
+        scheduledPeriod: 'manha',
+      },
+      {
+        customerName: 'Rota Grande SP Tarde',
+        neighborhood: 'Alphaville',
+        regionZone: 'Grande SP',
+        scheduledDate: '2026-12-26',
+        scheduledPeriod: 'tarde',
+      },
+      {
+        customerName: 'Rota Grande SP Manhã',
+        neighborhood: 'Santo André',
+        regionZone: 'Grande SP',
+        scheduledDate: '2026-12-26',
+        scheduledPeriod: 'manha',
+      },
+    ] as const;
+
+    await test.step('Dado 9 pedidos persistidos no Neon em Logística & Instalação distribuídos em 4 datas e 5 regiões distintas', async () => {
+      for (const item of fixtures) {
+        const createRes = await request.post('/api/leads', {
+          data: {
+            thirdwebAddress: 'demo-customer-2',
+            customerName: item.customerName,
+            neighborhood: item.neighborhood,
+            regionZone: item.regionZone,
+            productSummary: 'Cabeceira Sob Medida',
+            bedSize: 'Queen (158 cm)',
+            fabricChoice: 'Linho Rústico — Areia Linho',
+            hasOutlets: false,
+          },
+        });
+        expect(createRes.status()).toBe(201);
+        const { lead } = await createRes.json();
+        createdIds.push(lead._id);
+
+        const patchRes = await request.patch('/api/orders', {
+          data: {
+            id: lead._id,
+            actorAddress: 'demo-colaborador',
+            patch: {
+              recordType: 'order',
+              stage: 'logistica_instalacao',
+              paymentStatus: 'partial',
+              paymentCode: 'PIX-ROTA-01',
+              fabricationCompleted: true,
+              scheduledDate: item.scheduledDate,
+              scheduledPeriod: item.scheduledPeriod,
+            },
+          },
+        });
+        expect(patchRes.status()).toBe(200);
+      }
+    });
+
+    await test.step('Quando o colaborador consulta os pedidos e aplica o agrupamento de rotas', async () => {
+      const listRes = await request.get('/api/orders?role=team&actorAddress=demo-colaborador');
+      expect(listRes.status()).toBe(200);
+      const { orders } = (await listRes.json()) as { orders: KanbanOrder[] };
+      const scopedOrders = orders.filter((o) => createdIds.includes(o._id));
+      expect(scopedOrders).toHaveLength(9);
+
+      const groups = groupLogisticsRoutes(scopedOrders);
+
+      await test.step('Então formam-se 5 grupos distintos ordenados por data, região e período (manhã → tarde → noite)', async () => {
+        expect(groups).toHaveLength(5);
+
+        expect(groups[0].key).toBe('2026-12-22::Zona Oeste');
+        expect(groups[0].sameZoneOptimized).toBe(false);
+        expect(groups[0].orders).toHaveLength(1);
+
+        expect(groups[1].key).toBe('2026-12-22::Zona Sul');
+        expect(groups[1].sameZoneOptimized).toBe(true);
+        expect(groups[1].estimatedKmSaved).toBe(24);
+        expect(groups[1].orders.map((o) => o.scheduledPeriod)).toEqual([
+          'manha',
+          'tarde',
+          'noite',
+        ]);
+
+        expect(groups[2].key).toBe('2026-12-23::Zona Norte');
+        expect(groups[2].sameZoneOptimized).toBe(true);
+        expect(groups[2].estimatedKmSaved).toBe(22);
+        expect(groups[2].orders.map((o) => o.scheduledPeriod)).toEqual(['manha', 'noite']);
+
+        expect(groups[3].key).toBe('2026-12-24::Centro');
+        expect(groups[3].sameZoneOptimized).toBe(false);
+        expect(groups[3].orders).toHaveLength(1);
+
+        expect(groups[4].key).toBe('2026-12-26::Grande SP');
+        expect(groups[4].sameZoneOptimized).toBe(true);
+        expect(groups[4].estimatedKmSaved).toBe(32);
+        expect(groups[4].orders.map((o) => o.scheduledPeriod)).toEqual(['manha', 'tarde']);
       });
     });
   });

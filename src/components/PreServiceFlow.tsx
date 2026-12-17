@@ -120,7 +120,9 @@ export function PreServiceFlow() {
       if (activeAccount?.address) {
         const resolved = await fetchSessionRole(
           activeAccount.address,
-          userDisplayName || undefined
+          userDisplayName || undefined,
+          undefined,
+          userEmail || undefined
         );
         if (active) setSession(resolved);
         return;
@@ -131,7 +133,7 @@ export function PreServiceFlow() {
     return () => {
       active = false;
     };
-  }, [activeAccount?.address, userDisplayName]);
+  }, [activeAccount?.address, userDisplayName, userEmail]);
 
   const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
   const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];

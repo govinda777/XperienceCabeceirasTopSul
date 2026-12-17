@@ -52,7 +52,12 @@ export default function MyOrdersPage() {
     let active = true;
     async function syncSession() {
       if (account?.address) {
-        const resolved = await fetchSessionRole(account.address);
+        const resolved = await fetchSessionRole(
+          account.address,
+          displayName || undefined,
+          undefined,
+          userEmail || undefined
+        );
         if (active) setSession(resolved);
         return;
       }
@@ -62,7 +67,7 @@ export default function MyOrdersPage() {
     return () => {
       active = false;
     };
-  }, [account?.address]);
+  }, [account?.address, displayName, userEmail]);
 
   const activeCustomerId = session?.id || null;
   const activeActorAddress = session?.address || account?.address || activeCustomerId;

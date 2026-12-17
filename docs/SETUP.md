@@ -172,9 +172,14 @@ As URLs públicas (`/`, `/#pre-orcamento`, `/meus-pedidos`, `/interno`, `/studio
 
 > **Importante — Vercel vs. GitHub Pages:** O GitHub Pages publica apenas uma vitrine estática (sem `/api/*`, sem `/studio` e sem gravação no Neon Postgres). Para **inaugurar em produção** com login real, captura de leads, `/meus-pedidos`, `/interno` e `/studio`, o deploy oficial deve ser feito na **Vercel**.
 
-### Passo a passo na Vercel
-1. Conecte este repositório no painel da [Vercel](https://vercel.com).
-2. Configure todas as variáveis do [`.env.example`](../.env.example) em **Settings → Environment Variables** (`Production` e `Preview`).
+### Como funciona o Deploy na Vercel (Sem `VERCEL_TOKEN`)
+1. O arquivo [`vercel.json`](../vercel.json) define a infraestrutura do projeto Next.js como código (região `gru1` em São Paulo, próxima ao Neon `sa-east-1`).
+2. A publicação é feita pela **integração nativa GitHub ↔ Vercel** (não exige `VERCEL_TOKEN` no GitHub Actions):
+   - No painel da [Vercel](https://vercel.com), importe `govinda777/XperienceCabeceirasTopSul` (**Add New → Project**).
+   - Em **Settings → Environment Variables**, configure todas as variáveis do [`.env.example`](../.env.example) para *Production* e *Preview*.
+   - A partir daí, todo `git push` na branch `main` dispara automaticamente:
+     - O workflow [`ci.yml`](../.github/workflows/ci.yml) no GitHub Actions (`type-check`, `lint`, `db:migrate:dry`, `monitor:dry`).
+     - O build e deploy completo (`/api/*`, `/interno`, `/meus-pedidos` e `/studio`) diretamente na **Vercel**.
 3. *(Opcional)* Para revalidação automática ao publicar no Sanity, configure `SANITY_WEBHOOK_SECRET` e rode `node scripts/sanity/provision-sanity.mjs --with-webhooks`.
 
 ### Checklist Final antes de Inaugurar
