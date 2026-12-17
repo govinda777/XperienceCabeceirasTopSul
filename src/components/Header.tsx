@@ -10,7 +10,7 @@ import {
   useProfiles,
 } from 'thirdweb/react';
 import { Logo } from '@/components/Logo';
-import { isThirdwebConfigured, thirdwebChain, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
+import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
 
 function getDisplayName(
   profiles: ReturnType<typeof useProfiles>['data']
@@ -93,7 +93,6 @@ export function Header() {
             isThirdwebConfigured && (
               <ConnectButton
                 client={thirdwebClient}
-                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{

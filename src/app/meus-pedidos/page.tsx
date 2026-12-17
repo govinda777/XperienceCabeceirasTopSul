@@ -19,7 +19,7 @@ import {
   ShieldCheck,
   User,
 } from 'lucide-react';
-import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
+import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import {
   CUSTOMER_VISIBLE_STAGES,
@@ -45,19 +45,25 @@ export default function MyOrdersPage() {
     profileDetails?.givenName ||
     (userEmail ? userEmail.split('@')[0] : 'Cliente');
   const [session, setSession] = useState<ClientSessionInfo | null>(null);
+  const [checkingRole, setCheckingRole] = useState(false);
   const [orders, setOrders] = useState<KanbanOrder[]>([]);
 
   useEffect(() => {
     let active = true;
     async function syncSession() {
       if (account?.address) {
-        const resolved = await fetchSessionRole(
-          account.address,
-          displayName || undefined,
-          undefined,
-          userEmail || undefined
-        );
-        if (active) setSession(resolved);
+        setCheckingRole(true);
+        try {
+          const resolved = await fetchSessionRole(
+            account.address,
+            displayName || undefined,
+            undefined,
+            userEmail || undefined
+          );
+          if (active) setSession(resolved);
+        } finally {
+          if (active) setCheckingRole(false);
+        }
         return;
       }
       if (active) setSession(null);
@@ -141,7 +147,6 @@ export default function MyOrdersPage() {
             ) : isThirdwebConfigured ? (
               <ConnectButton
                 client={thirdwebClient}
-                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{ label: 'Entrar com E-mail' }}
@@ -161,7 +166,7 @@ export default function MyOrdersPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        {!activeCustomerId ? (
+        {!account ? (
           <div className="mx-auto max-w-md rounded-3xl border border-areia-borda bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-areia-suave text-madeira">
               <Lock className="h-6 w-6" />
@@ -178,7 +183,6 @@ export default function MyOrdersPage() {
               {isThirdwebConfigured ? (
                 <ConnectButton
                   client={thirdwebClient}
-                  chain={thirdwebChain}
                   wallets={thirdwebWallets}
                   theme="light"
                   connectButton={{ label: 'Entrar com E-mail' }}
@@ -194,6 +198,29 @@ export default function MyOrdersPage() {
                 </p>
               )}
             </div>
+          </div>
+        ) : !activeCustomerId ? (
+          <div className="mx-auto max-w-md rounded-3xl border border-areia-borda bg-white p-8 text-center shadow-sm">
+            {checkingRole ? (
+              <p className="text-sm text-grafite-suave">Validando sua conta...</p>
+            ) : (
+              <>
+                <h2 className="font-serif text-xl font-semibold text-grafite-noturno">
+                  Área do Cliente indisponível nesta vitrine estática
+                </h2>
+                <p className="mt-2 text-sm text-grafite-suave">
+                  Você já está autenticado como <strong>{displayName}</strong>, mas este endereço
+                  estático (GitHub Pages) não possui API de pedidos. Acesse o portal completo na
+                  Vercel:
+                </p>
+                <a
+                  href="https://xperience-cabeceiras-top-sul.vercel.app/meus-pedidos"
+                  className="mt-5 inline-flex items-center justify-center rounded-full bg-esmeralda px-6 py-2.5 text-xs font-semibold text-white hover:bg-esmeralda-hover"
+                >
+                  Abrir Meus Pedidos em Produção
+                </a>
+              </>
+            )}
           </div>
         ) : (
           <div className="space-y-6">

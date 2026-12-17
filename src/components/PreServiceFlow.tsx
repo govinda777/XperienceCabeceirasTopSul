@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { ConnectButton, useActiveAccount, useProfiles } from 'thirdweb/react';
-import { isThirdwebConfigured, thirdwebChain, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
+import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 import { buildWhatsAppUrl, cn, withBasePath } from '@/lib/utils';
 
@@ -226,7 +226,6 @@ export function PreServiceFlow() {
           ) : isThirdwebConfigured && thirdwebClient ? (
             <ConnectButton
               client={thirdwebClient}
-              chain={thirdwebChain}
               wallets={thirdwebWallets}
               theme="light"
               connectButton={{

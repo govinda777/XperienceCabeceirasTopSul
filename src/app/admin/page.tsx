@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import {
   isThirdwebConfigured,
-  thirdwebChain,
   thirdwebClient,
   thirdwebWallets,
 } from '@/lib/thirdweb';
@@ -220,7 +219,6 @@ export default function AdminPortalPage() {
             ) : isThirdwebConfigured ? (
               <ConnectButton
                 client={thirdwebClient}
-                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{ label: 'Entrar com E-mail' }}
@@ -406,7 +404,6 @@ export default function AdminPortalPage() {
               {isThirdwebConfigured ? (
                 <ConnectButton
                   client={thirdwebClient}
-                  chain={thirdwebChain}
                   wallets={thirdwebWallets}
                   theme="light"
                   connectButton={{ label: 'Entrar com E-mail' }}

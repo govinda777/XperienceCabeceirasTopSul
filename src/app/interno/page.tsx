@@ -10,7 +10,7 @@ import {
   useProfiles,
 } from 'thirdweb/react';
 import { ArrowLeft, Lock, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { thirdwebChain, thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
+import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { KanbanBoard } from '@/components/KanbanBoard';
 import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
 
@@ -115,7 +115,6 @@ export default function InternalPortalPage() {
             ) : isThirdwebConfigured ? (
               <ConnectButton
                 client={thirdwebClient}
-                chain={thirdwebChain}
                 wallets={thirdwebWallets}
                 theme="light"
                 connectButton={{ label: 'Entrar com E-mail' }}
@@ -174,7 +173,6 @@ export default function InternalPortalPage() {
               {isThirdwebConfigured ? (
                 <ConnectButton
                   client={thirdwebClient}
-                  chain={thirdwebChain}
                   wallets={thirdwebWallets}
                   theme="light"
                   connectButton={{ label: 'Entrar com E-mail' }}
