@@ -6,6 +6,25 @@ export const PERIOD_ORDER: Record<SchedulePeriod, number> = {
   noite: 3,
 };
 
+export const SCHEDULE_PERIOD_LABELS: Record<SchedulePeriod, string> = {
+  manha: 'Manhã (08h–12h)',
+  tarde: 'Tarde (13h–17h)',
+  noite: 'Noite (18h–21h)',
+};
+
+/**
+ * Formata a data (DD/MM/AAAA) e o período de instalação para exibição ao cliente.
+ */
+export function formatScheduleDisplay(
+  scheduledDate?: string,
+  scheduledPeriod?: SchedulePeriod
+): string {
+  if (!scheduledDate) return 'Agendamento em definição';
+  const parts = scheduledDate.slice(0, 10).split('-');
+  const brDate = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : scheduledDate;
+  return scheduledPeriod ? `${brDate} · ${SCHEDULE_PERIOD_LABELS[scheduledPeriod]}` : brDate;
+}
+
 const ZONE_DISTANCE_ESTIMATE_KM: Record<RegionZone, number> = {
   'Zona Sul': 12,
   'Zona Oeste': 18,

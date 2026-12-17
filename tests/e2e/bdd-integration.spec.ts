@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { groupLogisticsRoutes } from '@/domain/order-rules';
+import { formatScheduleDisplay, groupLogisticsRoutes } from '@/domain/order-rules';
 import type { KanbanOrder } from '@/types/order';
 
 test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () => {
@@ -565,6 +565,64 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
     await test.step('Quando acessa /admin sem login no navegador, Então exibe a tela protegida de Área Administrativa', async () => {
       await page.goto('/admin');
       await expect(page.getByText('Área Administrativa')).toBeVisible();
+    });
+  });
+
+  test('Jornada 8: Área do Cliente (/meus-pedidos) exibe data e período de instalação na etapa Logística & Instalação', async ({
+    request,
+  }) => {
+    let orderId = '';
+
+    await test.step('Dado um pedido de demo-customer-2 avançado para Logística & Instalação com data e período definidos', async () => {
+      const createRes = await request.post('/api/leads', {
+        data: {
+          thirdwebAddress: 'demo-customer-2',
+          customerName: 'Cliente Instalação BDD',
+          neighborhood: 'Moema',
+          regionZone: 'Zona Sul',
+          productSummary: 'Cabeceira Ripada',
+          bedSize: 'Queen (158 cm)',
+          fabricChoice: 'Linho Areia',
+          hasOutlets: true,
+        },
+      });
+      expect(createRes.status()).toBe(201);
+      const { lead } = await createRes.json();
+      orderId = lead._id;
+
+      const patchRes = await request.patch('/api/orders', {
+        data: {
+          id: orderId,
+          actorAddress: 'demo-colaborador',
+          patch: {
+            recordType: 'order',
+            stage: 'logistica_instalacao',
+            paymentStatus: 'partial',
+            paymentCode: 'PIX-INSTALACAO-01',
+            fabricationCompleted: true,
+            scheduledDate: '2026-12-28',
+            scheduledPeriod: 'tarde',
+          },
+        },
+      });
+      expect(patchRes.status()).toBe(200);
+    });
+
+    await test.step('Quando o cliente consulta seus pedidos, Então recebe data e período formatados e fallback quando sem data', async () => {
+      const res = await request.get(
+        '/api/orders?role=customer&customerId=demo-customer-2&actorAddress=demo-customer-2'
+      );
+      expect(res.status()).toBe(200);
+      const { orders } = (await res.json()) as { orders: KanbanOrder[] };
+      const target = orders.find((o) => o._id === orderId);
+      expect(target).toBeTruthy();
+      expect(target!.stage).toBe('logistica_instalacao');
+      expect(target!.scheduledDate).toBe('2026-12-28');
+      expect(target!.scheduledPeriod).toBe('tarde');
+      expect(formatScheduleDisplay(target!.scheduledDate, target!.scheduledPeriod)).toBe(
+        '28/12/2026 · Tarde (13h–17h)'
+      );
+      expect(formatScheduleDisplay(undefined, undefined)).toBe('Agendamento em definição');
     });
   });
 });

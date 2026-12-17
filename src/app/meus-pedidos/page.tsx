@@ -27,21 +27,9 @@ import {
   KANBAN_STAGES,
   PAYMENT_STATUS_LABELS,
   type KanbanOrder,
-  type SchedulePeriod,
 } from '@/types/order';
+import { formatScheduleDisplay } from '@/domain/order-rules';
 import { cn } from '@/lib/utils';
-
-const SCHEDULE_PERIOD_LABELS: Record<SchedulePeriod, string> = {
-  manha: 'Manhã (08h–12h)',
-  tarde: 'Tarde (13h–17h)',
-  noite: 'Noite (18h–21h)',
-};
-
-function formatDateBr(isoDate: string): string {
-  const parts = isoDate.slice(0, 10).split('-');
-  if (parts.length !== 3) return isoDate;
-  return `${parts[2]}/${parts[1]}/${parts[0]}`;
-}
 
 export default function MyOrdersPage() {
   const account = useActiveAccount();
@@ -301,16 +289,9 @@ export default function MyOrdersPage() {
                               (order.scheduledDate || order.stage === 'logistica_instalacao') && (
                                 <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-madeira">
                                   <Calendar className="h-3 w-3 shrink-0" />
-                                  {order.scheduledDate ? (
-                                    <span>
-                                      {formatDateBr(order.scheduledDate)}
-                                      {order.scheduledPeriod
-                                        ? ` · ${SCHEDULE_PERIOD_LABELS[order.scheduledPeriod]}`
-                                        : ''}
-                                    </span>
-                                  ) : (
-                                    <span>Agendamento em definição</span>
-                                  )}
+                                  <span>
+                                    {formatScheduleDisplay(order.scheduledDate, order.scheduledPeriod)}
+                                  </span>
                                 </p>
                               )}
                           </div>
