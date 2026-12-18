@@ -1,0 +1,106 @@
+name: Terraform — Infraestrutura como Código (Cloudflare & Neon)
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'infra/terraform/**'
+      - '.github/workflows/terraform.yml'
+  pull_request:
+    branches: ['main']
+    paths:
+      - 'infra/terraform/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente (staging ou prod)'
+        required: true
+        default: 'prod'
+        type: choice
+        options:
+          - staging
+          - prod
+      action:
+        description: 'Ação Terraform'
+        required: true
+        default: 'plan'
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Validate (Offline)
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Check Cloud Credentials
+        id: creds
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          NEON_KEY: ${{ secrets.NEON_API_KEY }}
+          CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$NEON_KEY" ] && [ -n "$CF_ACCOUNT" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "⚠️ CLOUDFLARE_API_TOKEN, NEON_API_KEY ou CLOUDFLARE_ACCOUNT_ID ainda não configurados no GitHub. Pulando plan/apply remoto."
+          fi
+
+      - name: Terraform Init & Plan
+        if: steps.creds.outputs.configured == 'true'
+        env:
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
+          TF_VAR_environment: ${{ github.event.inputs.environment || 'prod' }}
+        run: |
+          terraform init -reconfigure
+          terraform plan -no-color
+
+      - name: Terraform Apply (Push na main ou dispatch apply)
+        if: >
+          steps.creds.outputs.configured == 'true' &&
+          (github.event_name == 'push' || github.event.inputs.action == 'apply')
+        env:
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
+          TF_VAR_environment: ${{ github.event.inputs.environment || 'prod' }}
+        run: terraform apply -auto-approve -no-color
+
+      - name: Terraform Destroy (Apenas dispatch explícito)
+        if: >
+          steps.creds.outputs.configured == 'true' &&
+          github.event_name == 'workflow_dispatch' &&
+          github.event.inputs.action == 'destroy'
+        env:
+          TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
+          TF_VAR_environment: ${{ github.event.inputs.environment || 'staging' }}
+        run: terraform destroy -auto-approve -no-color

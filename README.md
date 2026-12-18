@@ -23,6 +23,7 @@
 | **ADR-0001** | Decisão arquitetural: Sanity + Neon, snapshot, RBAC/RLS e BDD | [docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md](docs/adr/0001-modelo-er-normalizado-rls-e-rbac.md) |
 | **ADR-0004** | Políticas da Empresa, SEO, Google Ads, Meta Pixel e Conformidade LGPD | [docs/adr/0004-politicas-empresa-seo-e-lgpd.md](docs/adr/0004-politicas-empresa-seo-e-lgpd.md) |
 | **ADR-0005** | Estudo de Custo (Vercel vs. Cloudflare) e Migração para Terraform (IaC) | [docs/adr/0005-estudo-custo-cloudflare-e-terraform-iac.md](docs/adr/0005-estudo-custo-cloudflare-e-terraform-iac.md) |
+| **ADR-0006** | Pipeline de CI/CD Unificada (App, Neon IaC, UptimeRobot e Terraform) | [docs/adr/0006-pipeline-cicd-unificada-terraform-cloudflare-e-vercel.md](docs/adr/0006-pipeline-cicd-unificada-terraform-cloudflare-e-vercel.md) |
 | **Tráfego Pago (Chaves & Pixel)** | Passo a passo para gerar IDs do Google Ads, GA4 e Meta Pixel e configurar na Vercel | [docs/TRAFEGO_PAGO_CHAVES.md](docs/TRAFEGO_PAGO_CHAVES.md) |
 | **Guia de Arquitetura & BDD** | Consolidação das jornadas BDD, RBAC/RLS e comandos | [docs/GUIA_ARQUITETURA_E_TESTES.md](docs/GUIA_ARQUITETURA_E_TESTES.md) |
 | **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |

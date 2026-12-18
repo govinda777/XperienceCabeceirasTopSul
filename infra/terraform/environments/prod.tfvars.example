@@ -1,0 +1,8 @@
+environment           = "prod"
+cloudflare_account_id = "SUBSTITUA_PELO_ACCOUNT_ID"
+cloudflare_zone_id    = ""
+domain_name           = "www.cabeceirastopsul.xperiencehubs.com"
+worker_name           = "xperience-cabeceiras-top-sul"
+neon_project_name     = "cabeceiras-top-sul"
+neon_region_id        = "aws-sa-east-1"
+enable_r2_state_bucket = true

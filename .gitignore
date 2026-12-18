@@ -159,3 +159,13 @@ vite.config.ts.timestamp-*
 # Playwright
 /test-results/
 /playwright-report/
+.vercel
+.env*
+
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+infra/terraform/backend.tf

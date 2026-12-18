@@ -1,0 +1,18 @@
+# Copie para backend.tf (ignorado pelo Git) e preencha com seu Account ID da Cloudflare
+# e credenciais do token R2 (S3-compatible API) para salvar o tfstate remotamente com $0 de egress.
+terraform {
+  backend "s3" {
+    bucket                      = "cabeceiras-top-sul-tfstate"
+    key                         = "infra/terraform.tfstate"
+    region                      = "auto"
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
+    use_path_style              = true
+    endpoints = {
+      s3 = "https://<CLOUDFLARE_ACCOUNT_ID>.r2.cloudflarestorage.com"
+    }
+  }
+}
