@@ -5,10 +5,11 @@ locals {
 
 # 1. Neon Postgres (Projeto, Branch do Ambiente e Banco neondb)
 resource "neon_project" "app" {
-  name       = "${var.neon_project_name}-${var.environment}"
-  org_id     = var.neon_org_id != "" ? var.neon_org_id : null
-  region_id  = var.neon_region_id
-  pg_version = var.neon_pg_version
+  name                      = "${var.neon_project_name}-${var.environment}"
+  org_id                    = var.neon_org_id != "" ? var.neon_org_id : null
+  region_id                 = var.neon_region_id
+  pg_version                = var.neon_pg_version
+  history_retention_seconds = 21600
 }
 
 resource "neon_branch" "env" {
