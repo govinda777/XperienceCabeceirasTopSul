@@ -17,10 +17,17 @@ resource "neon_branch" "env" {
   name       = var.environment
 }
 
+resource "neon_endpoint" "env" {
+  project_id = neon_project.app.id
+  branch_id  = neon_branch.env.id
+  type       = "read_write"
+}
+
 resource "neon_role" "app_owner" {
   project_id = neon_project.app.id
   branch_id  = neon_branch.env.id
   name       = "cabeceiras_app"
+  depends_on = [neon_endpoint.env]
 }
 
 resource "neon_database" "neondb" {
