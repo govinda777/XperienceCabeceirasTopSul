@@ -27,6 +27,34 @@ async function checkNeon(): Promise<ServiceCheck> {
   }
 }
 
+async function checkBackend(actorRole: string): Promise<ServiceCheck> {
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) {
+    return { status: 'error', detail: 'Backend sem DATABASE_URL configurada' };
+  }
+  const start = Date.now();
+  try {
+    const sql = neon(databaseUrl);
+    const rows = await sql`
+      SELECT
+        (SELECT COUNT(*)::int FROM orders) AS orders_count,
+        (SELECT COUNT(*)::int FROM users) AS users_count
+    `;
+    const row = rows[0] as { orders_count?: number; users_count?: number } | undefined;
+    return {
+      status: 'ok',
+      latencyMs: Date.now() - start,
+      detail: `APIs & Schema BE ativos (${row?.orders_count ?? 0} pedidos, ${row?.users_count ?? 0} usuários, role ${actorRole})`,
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      latencyMs: Date.now() - start,
+      detail: err instanceof Error ? err.message : 'Falha ao validar schema/rotas do Backend',
+    };
+  }
+}
+
 async function checkSanity(): Promise<ServiceCheck> {
   const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
   const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || 'production';
@@ -107,8 +135,9 @@ export async function GET(request: Request) {
 
   const includeQuickNode = searchParams.get('includeQuickNode') === 'true';
 
-  const [neonStatus, sanityStatus, quickNodeStatus] = await Promise.all([
+  const [neonStatus, backendStatus, sanityStatus, quickNodeStatus] = await Promise.all([
     checkNeon(),
+    checkBackend(actor.role),
     checkSanity(),
     includeQuickNode ? checkQuickNode() : Promise.resolve(null),
   ]);
@@ -116,6 +145,7 @@ export async function GET(request: Request) {
 
   const checks: Record<string, ServiceCheck> = {
     neon: neonStatus,
+    backend: backendStatus,
     sanity: sanityStatus,
     thirdweb: thirdwebStatus,
     ...(quickNodeStatus ? { quicknode: quickNodeStatus } : {}),
