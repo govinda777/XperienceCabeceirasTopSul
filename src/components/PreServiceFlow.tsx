@@ -132,8 +132,8 @@ export function PreServiceFlow() {
       const el = flowTopRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
-      if (rect.top < 80 || rect.top > window.innerHeight * 0.45) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (rect.top < 80) {
+        window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - 96), behavior: 'smooth' });
       }
     });
   }
@@ -348,7 +348,7 @@ export function PreServiceFlow() {
         </div>
       </div>
 
-      <div className="md:min-h-[360px]">
+      <div className="md:min-h-[440px]">
       {step === 1 && (
         <div className="space-y-4">
           <p className="text-sm font-medium text-grafite-noturno">
