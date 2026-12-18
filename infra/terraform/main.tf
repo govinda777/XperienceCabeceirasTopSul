@@ -1,5 +1,6 @@
 locals {
-  name_prefix = "${var.worker_name}-${var.environment}"
+  name_prefix       = "${var.worker_name}-${var.environment}"
+  effective_zone_id = var.cloudflare_zone_id != "" ? var.cloudflare_zone_id : (var.manage_cloudflare_zone ? cloudflare_zone.root[0].id : "")
 }
 
 # 1. Neon Postgres (Projeto, Branch do Ambiente e Banco neondb)
@@ -41,10 +42,20 @@ resource "cloudflare_r2_bucket" "assets" {
   location   = "WEUR"
 }
 
-# 4. Cloudflare DNS Record (habilitado quando cloudflare_zone_id for informado)
+# 4. Cloudflare DNS Zone (opcional: habilitada quando manage_cloudflare_zone = true)
+resource "cloudflare_zone" "root" {
+  count = var.manage_cloudflare_zone ? 1 : 0
+  account = {
+    id = var.cloudflare_account_id
+  }
+  name = var.root_domain
+  type = "full"
+}
+
+# 5. Cloudflare DNS Record (habilitado quando effective_zone_id estiver definido)
 resource "cloudflare_dns_record" "app" {
-  count   = var.cloudflare_zone_id != "" ? 1 : 0
-  zone_id = var.cloudflare_zone_id
+  count   = local.effective_zone_id != "" ? 1 : 0
+  zone_id = local.effective_zone_id
   name    = var.domain_name
   type    = "AAAA"
   content = "100::"
@@ -53,10 +64,10 @@ resource "cloudflare_dns_record" "app" {
   comment = "Gerenciado via Terraform (${var.environment}) — roteado para Cloudflare Worker"
 }
 
-# 5. Rota do Worker vinculada ao domínio na Cloudflare
+# 6. Rota do Worker vinculada ao domínio na Cloudflare
 resource "cloudflare_workers_route" "app" {
-  count   = var.cloudflare_zone_id != "" ? 1 : 0
-  zone_id = var.cloudflare_zone_id
+  count   = local.effective_zone_id != "" ? 1 : 0
+  zone_id = local.effective_zone_id
   pattern = "${var.domain_name}/*"
   script  = local.name_prefix
 }

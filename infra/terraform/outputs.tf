@@ -33,3 +33,13 @@ output "cloudflare_r2_bucket_name" {
   description = "Nome do bucket R2 provisionado"
   value       = var.enable_r2_state_bucket ? cloudflare_r2_bucket.assets[0].name : null
 }
+
+output "cloudflare_zone_id" {
+  description = "Zone ID efetivo utilizado pela aplicação"
+  value       = local.effective_zone_id != "" ? local.effective_zone_id : null
+}
+
+output "cloudflare_zone_nameservers" {
+  description = "Nameservers da Cloudflare para delegação única na Squarespace (quando manage_cloudflare_zone = true)"
+  value       = var.manage_cloudflare_zone ? cloudflare_zone.root[0].name_servers : null
+}

@@ -15,9 +15,21 @@ variable "cloudflare_account_id" {
 }
 
 variable "cloudflare_zone_id" {
-  description = "Zone ID do domínio na Cloudflare (opcional se o DNS estiver externo)"
+  description = "Zone ID do domínio na Cloudflare (opcional se o DNS estiver externo ou se manage_cloudflare_zone = true)"
   type        = string
   default     = ""
+}
+
+variable "manage_cloudflare_zone" {
+  description = "Quando true, cria/gerencia a zona DNS raiz na Cloudflare (requer delegação manual única dos Nameservers na Squarespace)"
+  type        = bool
+  default     = false
+}
+
+variable "root_domain" {
+  description = "Domínio raiz da zona DNS (ex.: xperiencehubs.com)"
+  type        = string
+  default     = "xperiencehubs.com"
 }
 
 variable "domain_name" {

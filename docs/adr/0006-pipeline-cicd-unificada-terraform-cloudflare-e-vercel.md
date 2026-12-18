@@ -47,9 +47,10 @@ Executado quando há alterações em `infra/terraform/**` ou disparo manual (`wo
 3. **Em Push na `main` (com segredos configurados):** `terraform apply -auto-approve` para manter **Cloudflare** (KV, R2, DNS, Worker Routes) e **Neon** sincronizados.
 4. **Destruição segura (`destroy`):** bloqueada em pushes automáticos; permitida **exclusivamente** via `workflow_dispatch` manual com seleção explícita de ambiente (`staging` / `prod`) e ação `destroy`.
 
-### Estágio 3 — Deploy da Aplicação
+### Estágio 3 — Deploy da Aplicação e Cutover DNS
 - **Momento atual (Vercel nativa):** ao aprovar o merge na `main`, a integração nativa GitHub ↔ Vercel realiza o build e publica em `https://www.cabeceirastopsul.xperiencehubs.com`, sem necessidade de `VERCEL_TOKEN` no GitHub.
-- **Pós-migração para Cloudflare (ADR-0005):** o workflow passará a rodar `opennextjs-cloudflare build` e publicar no Worker provisionado pelo Terraform na etapa anterior, desligando o projeto da Vercel.
+- **Delegação DNS (Squarespace → Cloudflare):** como a Squarespace não possui API pública nem provider Terraform, a migração do DNS ocorre em uma única alteração manual de Nameservers (`NS`) de `xperiencehubs.com` na Squarespace para os nameservers gerados por `cloudflare_zone.root` no Terraform (espelhando antes registros existentes como MX/TXT). A partir daí, 100% da zona DNS, SSL e rotas do Worker ficam sob controle do Terraform.
+- **Pós-migração para Cloudflare (ADR-0005):** o workflow passará a rodar `opennextjs-cloudflare build` e publicar no Worker provisionado pelo Terraform. **Somente após** validar o Worker no ar com SSL ativo e `/api/health` saudável, o projeto na **Vercel** é descomissionado (`vercel project rm`), evitando indisponibilidade em produção durante a transição.
 
 ### Estágio 4 — Pós-Deploy e Observabilidade
 - **Health Check (`/api/health`):** valida Neon, Sanity e thirdweb (chamando QuickNode apenas sob demanda com `?includeQuickNode=true`).
@@ -68,7 +69,11 @@ Para que o estágio remoto do Terraform (`plan` / `apply`) rode automaticamente 
 | **Variable** | `CLOUDFLARE_ACCOUNT_ID` | ID da conta Cloudflare |
 | **Variable** | `CLOUDFLARE_ZONE_ID` | *(Opcional)* Zone ID caso o DNS do domínio esteja na Cloudflare |
 
-> **Regra de segurança:** se os segredos ainda não estiverem cadastrados no GitHub, o workflow `terraform.yml` executa `fmt` + `validate` normalmente e pula `plan`/`apply` sem quebrar a esteira, permitindo revisão gradual antes de ligar o provisionamento automático.
+> **Regra de segurança e OIDC:**
+> - **Cloudflare e Neon não oferecem OIDC nativo direto** para troca de JWT do GitHub Actions por credenciais temporárias (como AWS/GCP/Azure).
+> - Na **Cloudflare**, a prática recomendada é um **API Token com escopo mínimo** (apenas Account/Zone, Workers, KV, R2 e DNS — nunca a Global API Key) protegido por um **GitHub Environment** (`production`) na branch `main`.
+> - No **Neon**, é possível usar a **Neon GitHub Integration** oficial no console do Neon para provisionar `NEON_API_KEY` e `NEON_PROJECT_ID` automaticamente no repositório.
+> - Se os segredos ainda não estiverem cadastrados no GitHub, o workflow `terraform.yml` executa `fmt` + `validate` normalmente e pula `plan`/`apply` sem quebrar a esteira.
 
 ---
 
