@@ -48,9 +48,9 @@ Executado quando há alterações em `infra/terraform/**` ou disparo manual (`wo
 4. **Destruição segura (`destroy`):** bloqueada em pushes automáticos; permitida **exclusivamente** via `workflow_dispatch` manual com seleção explícita de ambiente (`staging` / `prod`) e ação `destroy`.
 
 ### Estágio 3 — Deploy da Aplicação e Cutover DNS
-- **Momento atual (Vercel nativa):** ao aprovar o merge na `main`, a integração nativa GitHub ↔ Vercel realiza o build e publica em `https://www.cabeceirastopsul.xperiencehubs.com`, sem necessidade de `VERCEL_TOKEN` no GitHub.
+- **Deploy contínuo (Cloudflare Workers Builds):** a publicação do Next.js (`@opennextjs/cloudflare`) ocorre nativamente pela GitHub App **Cloudflare Workers Builds** conectada ao repositório (`xperience-cabeceiras-top-sul-prod`), sem token de deploy no GitHub (conforme [ADR-0007](0007-cloudflare-workers-builds-nativo-e-escopo-terraform.md)).
 - **Delegação DNS (Squarespace → Cloudflare):** como a Squarespace não possui API pública nem provider Terraform, a migração do DNS ocorre em uma única alteração manual de Nameservers (`NS`) de `xperiencehubs.com` na Squarespace para os nameservers gerados por `cloudflare_zone.root` no Terraform (espelhando antes registros existentes como MX/TXT). A partir daí, 100% da zona DNS, SSL e rotas do Worker ficam sob controle do Terraform.
-- **Pós-migração para Cloudflare (ADR-0005):** o workflow passará a rodar `opennextjs-cloudflare build` e publicar no Worker provisionado pelo Terraform. **Somente após** validar o Worker no ar com SSL ativo e `/api/health` saudável, o projeto na **Vercel** é descomissionado (`vercel project rm`), evitando indisponibilidade em produção durante a transição.
+- **Descomissionamento da Vercel:** projeto legado `xperience-cabeceiras-top-sul` já removido da Vercel.
 
 ### Estágio 4 — Pós-Deploy e Observabilidade
 - **Health Check (`/api/health`):** valida Neon, Sanity e thirdweb (chamando QuickNode apenas sob demanda com `?includeQuickNode=true`).

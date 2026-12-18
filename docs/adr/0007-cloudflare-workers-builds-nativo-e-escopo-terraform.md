@@ -1,6 +1,6 @@
 # ADR-0007: Deploy Nativo via Cloudflare Workers Builds e Delimitação do Escopo Terraform
 
-- **Status:** Proposta para aprovação
+- **Status:** Aceita (Opção A — Workers Builds nativo + Terraform no GitHub Actions com token de escopo reduzido)
 - **Data:** 2026-12-18
 - **Autores:** Time de Engenharia & Produto — Cabeceiras Top Sul
 - **Relacionadas:** [ADR-0005](0005-estudo-custo-cloudflare-e-terraform-iac.md), [ADR-0006](0006-pipeline-cicd-unificada-terraform-cloudflare-e-vercel.md)
