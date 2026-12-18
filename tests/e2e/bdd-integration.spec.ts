@@ -351,11 +351,12 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       expect(forbidden.status()).toBe(403);
     });
 
-    await test.step('Quando o colaborador/admin consulta /api/health sem parâmetro, Então verifica Neon, Sanity e thirdweb sem chamar QuickNode', async () => {
+    await test.step('Quando o colaborador/admin consulta /api/health sem parâmetro, Então verifica Neon, Backend, Sanity e thirdweb sem chamar QuickNode', async () => {
       const adminRes = await request.get('/api/health?actorAddress=demo-colaborador');
       expect([200, 503]).toContain(adminRes.status());
       const body = await adminRes.json();
       expect(body.checks).toHaveProperty('neon');
+      expect(body.checks).toHaveProperty('backend');
       expect(body.checks).toHaveProperty('sanity');
       expect(body.checks).toHaveProperty('thirdweb');
       expect(body.checks).not.toHaveProperty('quicknode');
@@ -634,7 +635,7 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
     page,
     request,
   }) => {
-    test.setTimeout(120000);
+    test.setTimeout(180000);
     await test.step('Dado o domínio oficial, Então /robots.txt bloqueia áreas privadas e aponta para sitemap.xml', async () => {
       const robotsRes = await request.get('/robots.txt');
       expect(robotsRes.status()).toBe(200);

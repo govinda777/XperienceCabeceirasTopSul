@@ -39,4 +39,27 @@ test.describe('Cabeceiras Top Sul — Fluxo End-to-End (Login Real thirdweb)', (
     await page.goto('/meus-pedidos');
     await expect(page.getByRole('heading', { name: /Acompanhe seu Pedido/i })).toBeVisible();
   });
+
+  test('Seção #pre-orcamento mantém posição na viewport e separação da seção Portfólio', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+
+    await page.locator('header a[href="#pre-orcamento"]').click();
+    await page.waitForTimeout(400);
+
+    const preSection = page.locator('#pre-orcamento');
+    const portfolioHeading = page.getByRole('heading', {
+      name: /Combos e linhas para cada necessidade/i,
+    });
+
+    await expect(preSection).toBeVisible();
+    const preBox = await preSection.boundingBox();
+    const portfolioBox = await portfolioHeading.boundingBox();
+
+    expect(preBox).not.toBeNull();
+    expect(portfolioBox).not.toBeNull();
+    expect(portfolioBox!.y).toBeGreaterThan(preBox!.y + 200);
+  });
 });
