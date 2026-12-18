@@ -122,6 +122,7 @@ export function trackLeadConversion(params: {
 
   if (prefs.marketing && window.oaiq && OPENAI_PIXEL_ID) {
     window.oaiq('measure', 'lead_created', {
+      type: 'customer_action',
       event_id: params.eventId,
       currency: 'BRL',
       value: params.value ?? 0,
