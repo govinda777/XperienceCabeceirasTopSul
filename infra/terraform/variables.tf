@@ -50,6 +50,12 @@ variable "neon_api_key" {
   sensitive   = true
 }
 
+variable "neon_org_id" {
+  description = "ID da organização no Neon Postgres (ex.: org-late-frog-57080945)"
+  type        = string
+  default     = ""
+}
+
 variable "neon_project_name" {
   description = "Nome do projeto no Neon Postgres"
   type        = string
@@ -69,7 +75,7 @@ variable "neon_pg_version" {
 }
 
 variable "enable_r2_state_bucket" {
-  description = "Cria bucket Cloudflare R2 para armazenamento de assets/state"
+  description = "Cria bucket Cloudflare R2 para armazenamento de assets/state (requer ativação prévia do R2 no Cloudflare Dashboard)"
   type        = bool
-  default     = true
+  default     = false
 }

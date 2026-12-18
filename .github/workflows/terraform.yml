@@ -74,6 +74,7 @@ jobs:
         env:
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID || '' }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
           TF_VAR_environment: ${{ github.event.inputs.environment || 'prod' }}
@@ -81,13 +82,15 @@ jobs:
           terraform init -reconfigure
           terraform plan -no-color
 
-      - name: Terraform Apply (Push na main ou dispatch apply)
+      - name: Terraform Apply (dispatch apply)
         if: >
           steps.creds.outputs.configured == 'true' &&
-          (github.event_name == 'push' || github.event.inputs.action == 'apply')
+          github.event_name == 'workflow_dispatch' &&
+          github.event.inputs.action == 'apply'
         env:
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID || '' }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
           TF_VAR_environment: ${{ github.event.inputs.environment || 'prod' }}
@@ -101,6 +104,7 @@ jobs:
         env:
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID || '' }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
           TF_VAR_environment: staging
@@ -124,6 +128,7 @@ jobs:
         env:
           TF_VAR_cloudflare_api_token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_neon_api_key: ${{ secrets.NEON_API_KEY }}
+          TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID || '' }}
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID || '' }}
           TF_VAR_environment: ${{ github.event.inputs.environment || 'staging' }}
