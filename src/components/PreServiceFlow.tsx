@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -124,6 +124,19 @@ export function PreServiceFlow() {
     profileDetails?.givenName ||
     (userEmail ? userEmail.split('@')[0] : null);
   const [session, setSession] = useState<ClientSessionInfo | null>(null);
+  const flowTopRef = useRef<HTMLDivElement | null>(null);
+
+  function goToStep(nextStep: number) {
+    setStep(nextStep);
+    requestAnimationFrame(() => {
+      const el = flowTopRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < 80 || rect.top > window.innerHeight * 0.45) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -300,7 +313,10 @@ export function PreServiceFlow() {
   }
 
   return (
-    <div className="rounded-3xl border border-areia-borda bg-white p-6 shadow-sm sm:p-8">
+    <div
+      ref={flowTopRef}
+      className="scroll-mt-24 rounded-3xl border border-areia-borda bg-white p-6 shadow-sm sm:p-8"
+    >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-areia-borda pb-5">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-esmeralda-claro px-3 py-1 text-xs font-medium text-esmeralda">
@@ -316,7 +332,7 @@ export function PreServiceFlow() {
             <button
               key={item}
               type="button"
-              onClick={() => setStep(item)}
+              onClick={() => goToStep(item)}
               className={cn(
                 'flex h-8 w-8 items-center justify-center rounded-full border transition',
                 step === item
@@ -332,6 +348,7 @@ export function PreServiceFlow() {
         </div>
       </div>
 
+      <div className="md:min-h-[360px]">
       {step === 1 && (
         <div className="space-y-4">
           <p className="text-sm font-medium text-grafite-noturno">
@@ -777,11 +794,12 @@ export function PreServiceFlow() {
           </div>
         </div>
       )}
+      </div>
 
       <div className="mt-6 flex items-center justify-between border-t border-areia-borda pt-4">
         <button
           type="button"
-          onClick={() => setStep((s) => Math.max(1, s - 1))}
+          onClick={() => goToStep(Math.max(1, step - 1))}
           disabled={step === 1}
           className="inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium text-grafite-suave transition hover:bg-areia-linho disabled:opacity-40"
         >
@@ -792,7 +810,7 @@ export function PreServiceFlow() {
         {step < 4 ? (
           <button
             type="button"
-            onClick={() => setStep((s) => Math.min(4, s + 1))}
+            onClick={() => goToStep(Math.min(4, step + 1))}
             className="inline-flex items-center gap-1.5 rounded-full bg-grafite-noturno px-5 py-2 text-xs font-semibold text-white transition hover:bg-grafite-suave"
           >
             Próximo passo
