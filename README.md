@@ -13,7 +13,7 @@
 
 | Recurso | Descrição | Link / Arquivo |
 | :--- | :--- | :--- |
-| **Produção (Vercel — Domínio Único)** | Aplicação completa (vitrine, pré-orçamento, `/meus-pedidos`, `/interno`, `/admin`, `/studio` e APIs) | [https://xperience-cabeceiras-top-sul.vercel.app/](https://xperience-cabeceiras-top-sul.vercel.app/) |
+| **Produção (Cloudflare Workers)** | Aplicação completa (vitrine, pré-orçamento, `/meus-pedidos`, `/interno`, `/admin`, `/studio` e APIs) | [https://xperience-cabeceiras-top-sul-prod.govinda777.workers.dev/](https://xperience-cabeceiras-top-sul-prod.govinda777.workers.dev/) |
 | **Protótipo do Site** | Landing page inicial gerada para o novo site | `top_sul_cabeceiras_landing_page.html` |
 | **Guia de Setup (Open Source)** | Passo a passo de Neon, Sanity (IaC + Seed), thirdweb e Go-Live na Vercel | [docs/SETUP.md](docs/SETUP.md) |
 | **Variáveis de Ambiente & Segurança** | Detalhamento do `.env.local` e conexão Neon | [docs/VARIAVEIS_AMBIENTE.md](docs/VARIAVEIS_AMBIENTE.md) |
@@ -24,6 +24,7 @@
 | **ADR-0004** | Políticas da Empresa, SEO, Google Ads, Meta Pixel e Conformidade LGPD | [docs/adr/0004-politicas-empresa-seo-e-lgpd.md](docs/adr/0004-politicas-empresa-seo-e-lgpd.md) |
 | **ADR-0005** | Estudo de Custo (Vercel vs. Cloudflare) e Migração para Terraform (IaC) | [docs/adr/0005-estudo-custo-cloudflare-e-terraform-iac.md](docs/adr/0005-estudo-custo-cloudflare-e-terraform-iac.md) |
 | **ADR-0006** | Pipeline de CI/CD Unificada (App, Neon IaC, UptimeRobot e Terraform) | [docs/adr/0006-pipeline-cicd-unificada-terraform-cloudflare-e-vercel.md](docs/adr/0006-pipeline-cicd-unificada-terraform-cloudflare-e-vercel.md) |
+| **ADR-0007** | Deploy Nativo via Cloudflare Workers Builds e Delimitação do Escopo Terraform | [docs/adr/0007-cloudflare-workers-builds-nativo-e-escopo-terraform.md](docs/adr/0007-cloudflare-workers-builds-nativo-e-escopo-terraform.md) |
 | **Tráfego Pago (Chaves & Pixel)** | Passo a passo para gerar IDs do Google Ads, GA4 e Meta Pixel e configurar na Vercel | [docs/TRAFEGO_PAGO_CHAVES.md](docs/TRAFEGO_PAGO_CHAVES.md) |
 | **Guia de Arquitetura & BDD** | Consolidação das jornadas BDD, RBAC/RLS e comandos | [docs/GUIA_ARQUITETURA_E_TESTES.md](docs/GUIA_ARQUITETURA_E_TESTES.md) |
 | **Google Stitch** | Layout do site + sistema de orçamento (ref. `03/12/2026`) | [Abrir no Google Stitch (PT-BR)](https://stitch.google.com/projects/6758592027885407841?hl=pt-BR) · [Link direto](https://stitch.google.com/projects/6758592027885407841) |
