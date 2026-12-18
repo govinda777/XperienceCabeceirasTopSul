@@ -20,13 +20,13 @@ resource "neon_branch" "env" {
 resource "neon_role" "app_owner" {
   project_id = neon_project.app.id
   branch_id  = neon_branch.env.id
-  name       = "neondb_owner"
+  name       = "cabeceiras_app"
 }
 
 resource "neon_database" "neondb" {
   project_id = neon_project.app.id
   branch_id  = neon_branch.env.id
-  name       = "neondb"
+  name       = "cabeceiras_db"
   owner_name = neon_role.app_owner.name
 }
 
