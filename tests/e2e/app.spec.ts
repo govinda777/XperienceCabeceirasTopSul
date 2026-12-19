@@ -62,4 +62,27 @@ test.describe('Cabeceiras Top Sul — Fluxo End-to-End (Login Real thirdweb)', (
     expect(portfolioBox).not.toBeNull();
     expect(portfolioBox!.y).toBeGreaterThan(preBox!.y + 200);
   });
+
+  test('Menu mobile abre opções de navegação sem overflow horizontal', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/');
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+
+    const menuButton = page.getByRole('button', { name: /Abrir menu/i });
+    await expect(menuButton).toBeVisible();
+    await menuButton.click();
+
+    const mobileMenu = page.locator('#mobile-menu');
+    await expect(mobileMenu).toBeVisible();
+    await expect(mobileMenu.getByRole('link', { name: 'Para você' })).toBeVisible();
+    await expect(mobileMenu.getByRole('link', { name: 'Pré-Orçamento' })).toBeVisible();
+    await expect(mobileMenu.getByRole('link', { name: 'Combos & Linhas' })).toBeVisible();
+
+    await mobileMenu.getByRole('link', { name: 'Pré-Orçamento' }).click();
+    await expect(mobileMenu).toBeHidden();
+  });
 });
