@@ -8,6 +8,7 @@ export interface ClientSessionInfo {
   address: string;
   role: ClientUserRole;
   name: string;
+  phone?: string;
   isCollaborator: boolean;
   addressStreet?: string;
   addressNumber?: string;
@@ -24,6 +25,7 @@ interface AuthResponsePayload {
     thirdwebAddress: string;
     role: ClientUserRole;
     name: string;
+    phone?: string;
     addressStreet?: string;
     addressNumber?: string;
     addressComplement?: string;
@@ -42,6 +44,7 @@ function mapAuthResponse(data: AuthResponsePayload): ClientSessionInfo | null {
     address: data.user.thirdwebAddress,
     role: data.user.role,
     name: data.user.name,
+    phone: data.user.phone,
     isCollaborator: Boolean(data.isCollaborator),
     addressStreet: data.user.addressStreet,
     addressNumber: data.user.addressNumber,

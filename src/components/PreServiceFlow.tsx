@@ -102,6 +102,8 @@ export function PreServiceFlow() {
   const [color, setColor] = useState('Areia Linho');
   const [wantCurtainCombo, setWantCurtainCombo] = useState(true);
   const [wantSampleKit, setWantSampleKit] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [addressStreet, setAddressStreet] = useState('');
   const [addressNumber, setAddressNumber] = useState('');
   const [addressComplement, setAddressComplement] = useState('');
@@ -152,6 +154,7 @@ export function PreServiceFlow() {
             setSession(resolved);
             if (resolved) {
               trackFunnelEvent('begin_checkout', 'pre-orcamento');
+              if (resolved.phone) setPhone((prev) => prev || resolved.phone || '');
               if (resolved.addressStreet) setAddressStreet((prev) => prev || resolved.addressStreet || '');
               if (resolved.addressNumber) setAddressNumber((prev) => prev || resolved.addressNumber || '');
               if (resolved.addressComplement)
@@ -180,6 +183,12 @@ export function PreServiceFlow() {
   async function handleCaptureLead(e: React.MouseEvent<HTMLAnchorElement>) {
     e.preventDefault();
     if (savingLead) return;
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (phoneDigits.length < 10) {
+      setPhoneError('Informe um telefone/WhatsApp válido com DDD (ex: (11) 99999-9999).');
+      return;
+    }
+    setPhoneError(null);
     setSavingLead(true);
     try {
       const profileMap: Record<
@@ -202,6 +211,7 @@ export function PreServiceFlow() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           customerName: userDisplayName || session?.name || 'Cliente Top Sul',
+          phone: phone.trim(),
           profile: profileMap[profile],
           productSummary: `${materialLine}${wantCurtainCombo ? ' + Combo Quarto Pronto' : ''}`,
           bedSize: `${bedSize}${wallWidth ? ` · Parede ${wallWidth} cm` : ''}`,
@@ -244,6 +254,7 @@ export function PreServiceFlow() {
     'Olá, equipe Cabeceiras Top Sul! Fiz meu pré-atendimento pelo site:',
     '',
     `*Nome:* ${userDisplayName || session?.name || 'Cliente Top Sul'}`,
+    `*Telefone / WhatsApp:* ${phone.trim() || 'A informar'}`,
     `*Objetivo:* ${profile}`,
     `*Tamanho da cama:* ${bedSize}`,
     `*Largura estimada da parede:* ${wallWidth ? `${wallWidth} cm` : 'A confirmar'}`,
@@ -586,8 +597,28 @@ export function PreServiceFlow() {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
             <p className="text-sm font-medium text-grafite-noturno">
-              4. Endereço completo e opcionais
+              4. Contato, endereço completo e opcionais
             </p>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-grafite-suave">
+                Telefone / WhatsApp <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  if (phoneError) setPhoneError(null);
+                }}
+                placeholder="(11) 99999-9999"
+                className={cn(
+                  'w-full rounded-xl border bg-areia-linho/40 px-3 py-2 text-sm outline-none focus:border-esmeralda',
+                  phoneError ? 'border-red-400' : 'border-areia-borda'
+                )}
+              />
+              {phoneError && <p className="mt-1 text-xs text-red-600">{phoneError}</p>}
+            </div>
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-grafite-suave">CEP</label>
