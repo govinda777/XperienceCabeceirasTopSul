@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { neon } from '@neondatabase/serverless';
-import { resolveOrCreateUser } from '@/lib/neon';
+import { requireSession } from '@/lib/session';
 
 interface ServiceCheck {
   status: 'ok' | 'error';
@@ -114,25 +114,15 @@ function checkThirdweb(): ServiceCheck {
 }
 
 export async function GET(request: Request) {
+  const auth = await requireSession(request, {
+    allowedRoles: ['team', 'admin'],
+    unauthorizedMessage: 'Autenticação obrigatória para Health Check',
+    forbiddenMessage: 'Acesso restrito a administradores/equipe',
+  });
+  if (auth.error) return auth.error;
+
+  const actor = auth.user;
   const { searchParams } = new URL(request.url);
-  const actorAddress =
-    request.headers.get('x-user-address') || searchParams.get('actorAddress');
-
-  if (!actorAddress) {
-    return NextResponse.json(
-      { status: 'error', message: 'Autenticação obrigatória para Health Check' },
-      { status: 401 }
-    );
-  }
-
-  const actor = await resolveOrCreateUser({ thirdwebAddress: actorAddress });
-  if (actor.role !== 'admin' && actor.role !== 'team') {
-    return NextResponse.json(
-      { status: 'error', message: 'Acesso restrito a administradores/equipe' },
-      { status: 403 }
-    );
-  }
-
   const includeQuickNode = searchParams.get('includeQuickNode') === 'true';
 
   const [neonStatus, backendStatus, sanityStatus, quickNodeStatus] = await Promise.all([

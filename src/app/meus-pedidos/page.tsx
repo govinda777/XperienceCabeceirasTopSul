@@ -20,7 +20,7 @@ import {
   User,
 } from 'lucide-react';
 import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
-import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
+import { type ClientSessionInfo, logoutSession, syncAuthenticatedSession } from '@/lib/auth';
 import {
   CUSTOMER_VISIBLE_STAGES,
   FABRICATION_SUBSTAGES,
@@ -52,11 +52,11 @@ export default function MyOrdersPage() {
   useEffect(() => {
     let active = true;
     async function syncSession() {
-      if (account?.address) {
+      if (account) {
         setCheckingRole(true);
         try {
-          const resolved = await fetchSessionRole(
-            account.address,
+          const resolved = await syncAuthenticatedSession(
+            account,
             displayName || undefined,
             undefined,
             userEmail || undefined
@@ -73,17 +73,15 @@ export default function MyOrdersPage() {
     return () => {
       active = false;
     };
-  }, [account?.address, displayName, userEmail]);
+  }, [account, displayName, userEmail]);
 
   const activeCustomerId = session?.id || null;
-  const activeActorAddress = session?.address || account?.address || activeCustomerId;
 
   useEffect(() => {
-    if (!activeCustomerId || !activeActorAddress) return;
-    fetch(
-      `/api/orders?role=customer&customerId=${encodeURIComponent(activeCustomerId)}&actorAddress=${encodeURIComponent(activeActorAddress)}`,
-      { headers: { 'x-user-address': activeActorAddress } }
-    )
+    if (!activeCustomerId) return;
+    fetch('/api/orders?role=customer', {
+      credentials: 'include',
+    })
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data?.orders)) {
@@ -93,7 +91,7 @@ export default function MyOrdersPage() {
       .catch(() => {
         setOrders([]);
       });
-  }, [activeCustomerId, activeActorAddress]);
+  }, [activeCustomerId]);
 
   const publicStages = KANBAN_STAGES.filter((s) => CUSTOMER_VISIBLE_STAGES.includes(s.id));
 
@@ -137,6 +135,7 @@ export default function MyOrdersPage() {
                 <button
                   type="button"
                   onClick={() => {
+                    void logoutSession();
                     if (activeWallet) disconnect(activeWallet);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"

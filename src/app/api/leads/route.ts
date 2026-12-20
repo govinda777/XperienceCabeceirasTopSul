@@ -1,12 +1,16 @@
 import { NextResponse } from 'next/server';
 import { createLeadRecord, type LeadItemSnapshotInput } from '@/lib/neon';
+import { requireSession } from '@/lib/session';
 import type { KanbanOrder, RegionZone } from '@/types/order';
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireSession(request, {
+      unauthorizedMessage: 'Login obrigatório para registrar pré-orçamento',
+    });
+    if (auth.error) return auth.error;
+
     const body = (await request.json()) as Partial<{
-      customerId: string;
-      thirdwebAddress: string;
       customerName: string;
       phone: string;
       profile: KanbanOrder['profile'];
@@ -26,16 +30,9 @@ export async function POST(request: Request) {
       items: LeadItemSnapshotInput[];
     }>;
 
-    if (!body.customerId && !body.thirdwebAddress) {
-      return NextResponse.json(
-        { status: 'error', message: 'Login obrigatório para registrar pré-orçamento' },
-        { status: 401 }
-      );
-    }
-
     const created = await createLeadRecord({
-      customerId: body.customerId,
-      thirdwebAddress: body.thirdwebAddress,
+      customerId: auth.user.id,
+      thirdwebAddress: auth.user.thirdwebAddress,
       customerName: body.customerName || 'Visitante do Site',
       phone: body.phone || 'Via WhatsApp',
       profile: body.profile || 'reforma_completa',

@@ -39,10 +39,8 @@ const PERIOD_LABELS: Record<SchedulePeriod, string> = {
 
 export function KanbanBoard({
   initialOrders,
-  actorAddress,
 }: {
   initialOrders: KanbanOrder[];
-  actorAddress: string;
 }) {
   const [orders, setOrders] = useState<KanbanOrder[]>(initialOrders);
   const [showNewForm, setShowNewForm] = useState(false);
@@ -62,14 +60,11 @@ export function KanbanBoard({
   async function runHealthCheck() {
     setCheckingHealth(true);
     try {
-      const quickNodeParam = includeQuickNode ? '&includeQuickNode=true' : '';
-      const res = await fetch(
-        `/api/health?actorAddress=${encodeURIComponent(actorAddress)}${quickNodeParam}`,
-        {
-          headers: { 'x-user-address': actorAddress },
-          cache: 'no-store',
-        }
-      );
+      const quickNodeParam = includeQuickNode ? '?includeQuickNode=true' : '';
+      const res = await fetch(`/api/health${quickNodeParam}`, {
+        credentials: 'include',
+        cache: 'no-store',
+      });
       const data = await res.json();
       setHealthResult(data);
     } catch {
@@ -85,8 +80,8 @@ export function KanbanBoard({
   }
 
   useEffect(() => {
-    fetch(`/api/orders?role=team&actorAddress=${encodeURIComponent(actorAddress)}`, {
-      headers: { 'x-user-address': actorAddress },
+    fetch('/api/orders?role=team', {
+      credentials: 'include',
     })
       .then((res) => res.json())
       .then((data) => {
@@ -95,18 +90,18 @@ export function KanbanBoard({
         }
       })
       .catch(() => {});
-  }, [actorAddress]);
+  }, []);
 
   async function persistPatch(id: string, patch: Partial<KanbanOrder>): Promise<boolean> {
     setActionError(null);
     try {
       const res = await fetch('/api/orders', {
         method: 'PATCH',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-address': actorAddress,
         },
-        body: JSON.stringify({ id, actorAddress, patch }),
+        body: JSON.stringify({ id, patch }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => null);
@@ -212,7 +207,6 @@ export function KanbanBoard({
     if (!newName.trim() || !newProduct.trim()) return;
 
     const payload = {
-      thirdwebAddress: actorAddress,
       customerName: newName.trim(),
       phone: newPhone.trim() || '(11) 90000-0000',
       profile: 'reforma_completa' as const,
@@ -227,9 +221,9 @@ export function KanbanBoard({
     try {
       const res = await fetch('/api/leads', {
         method: 'POST',
+        credentials: 'include',
         headers: {
           'Content-Type': 'application/json',
-          'x-user-address': actorAddress,
         },
         body: JSON.stringify(payload),
       });

@@ -85,4 +85,40 @@ test.describe('Cabeceiras Top Sul — Fluxo End-to-End (Login Real thirdweb)', (
     await mobileMenu.getByRole('link', { name: 'Pré-Orçamento' }).click();
     await expect(mobileMenu).toBeHidden();
   });
+
+  test('APIs protegidas rejeitam x-user-address/actorAddress/demo-colaborador sem cookie de sessão (401)', async ({
+    request,
+  }) => {
+    const spoofHeaders = { 'x-user-address': 'demo-colaborador' };
+
+    const ordersGet = await request.get('/api/orders?role=team&actorAddress=demo-colaborador', {
+      headers: spoofHeaders,
+    });
+    expect(ordersGet.status()).toBe(401);
+
+    const ordersPatch = await request.patch('/api/orders', {
+      headers: spoofHeaders,
+      data: { id: 'fake-id', actorAddress: 'demo-colaborador', patch: { stage: 'pago' } },
+    });
+    expect(ordersPatch.status()).toBe(401);
+
+    const adminGet = await request.get('/api/admin/users?actorAddress=demo-colaborador', {
+      headers: spoofHeaders,
+    });
+    expect(adminGet.status()).toBe(401);
+
+    const healthGet = await request.get('/api/health?actorAddress=demo-colaborador', {
+      headers: spoofHeaders,
+    });
+    expect(healthGet.status()).toBe(401);
+
+    const roleGet = await request.get('/api/auth/role?address=demo-colaborador');
+    expect(roleGet.status()).toBe(401);
+
+    const leadsPost = await request.post('/api/leads', {
+      headers: spoofHeaders,
+      data: { thirdwebAddress: 'demo-colaborador', customerName: 'Teste' },
+    });
+    expect(leadsPost.status()).toBe(401);
+  });
 });

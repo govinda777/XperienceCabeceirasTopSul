@@ -12,7 +12,7 @@ import {
 import { ArrowLeft, Lock, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { thirdwebClient, thirdwebWallets, isThirdwebConfigured } from '@/lib/thirdweb';
 import { KanbanBoard } from '@/components/KanbanBoard';
-import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
+import { type ClientSessionInfo, logoutSession, syncAuthenticatedSession } from '@/lib/auth';
 
 export default function InternalPortalPage() {
   const account = useActiveAccount();
@@ -34,11 +34,11 @@ export default function InternalPortalPage() {
   useEffect(() => {
     let active = true;
     async function syncRole() {
-      if (account?.address) {
+      if (account) {
         setCheckingRole(true);
         try {
-          const resolved = await fetchSessionRole(
-            account.address,
+          const resolved = await syncAuthenticatedSession(
+            account,
             displayName || undefined,
             undefined,
             userEmail || undefined
@@ -55,7 +55,7 @@ export default function InternalPortalPage() {
     return () => {
       active = false;
     };
-  }, [account?.address, displayName, userEmail]);
+  }, [account, displayName, userEmail]);
 
   const isCollaborator = Boolean(session?.isCollaborator);
 
@@ -105,6 +105,7 @@ export default function InternalPortalPage() {
               <button
                 type="button"
                 onClick={() => {
+                  void logoutSession();
                   if (activeWallet) disconnect(activeWallet);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
@@ -134,7 +135,7 @@ export default function InternalPortalPage() {
             Validando permissões de acesso...
           </div>
         ) : isCollaborator && session ? (
-          <KanbanBoard initialOrders={[]} actorAddress={session.address} />
+          <KanbanBoard initialOrders={[]} />
         ) : session && !session.isCollaborator ? (
           <div className="mx-auto max-w-md rounded-3xl border border-amber-200 bg-white p-8 text-center shadow-sm">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">

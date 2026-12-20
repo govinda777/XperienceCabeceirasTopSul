@@ -2,27 +2,22 @@ import { NextResponse } from 'next/server';
 import {
   getOrderById,
   listOrdersForRole,
-  resolveOrCreateUser,
   updateOrderRecord,
 } from '@/lib/neon';
+import { requireSession } from '@/lib/session';
 import { OrderTransitionError, validateStageTransition } from '@/domain/order-rules';
 import type { KanbanOrder } from '@/types/order';
 
 export async function GET(request: Request) {
+  const auth = await requireSession(request, {
+    unauthorizedMessage: 'Autenticação obrigatória para consultar pedidos',
+  });
+  if (auth.error) return auth.error;
+
+  const actor = auth.user;
   const { searchParams } = new URL(request.url);
   const roleParam = searchParams.get('role');
   const customerId = searchParams.get('customerId') || undefined;
-  const actorAddress =
-    request.headers.get('x-user-address') || searchParams.get('actorAddress') || customerId;
-
-  if (!actorAddress) {
-    return NextResponse.json(
-      { status: 'error', message: 'Autenticação obrigatória para consultar pedidos' },
-      { status: 401 }
-    );
-  }
-
-  const actor = await resolveOrCreateUser({ thirdwebAddress: actorAddress });
 
   if (actor.role === 'customer') {
     const orders = await listOrdersForRole({ role: 'customer', customerId: actor.id });
@@ -41,9 +36,16 @@ export async function GET(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const auth = await requireSession(request, {
+      allowedRoles: ['team', 'admin'],
+      unauthorizedMessage: 'Autenticação obrigatória para atualizar pedidos',
+      forbiddenMessage: 'Apenas colaboradores podem atualizar ordens de serviço',
+    });
+    if (auth.error) return auth.error;
+
+    const actor = auth.user;
     const body = (await request.json()) as {
       id?: string;
-      actorAddress?: string;
       patch?: Partial<
         Pick<
           KanbanOrder,
@@ -67,22 +69,6 @@ export async function PATCH(request: Request) {
         >
       >;
     };
-
-    const actorAddress = request.headers.get('x-user-address') || body.actorAddress;
-    if (!actorAddress) {
-      return NextResponse.json(
-        { status: 'error', message: 'Autenticação obrigatória para atualizar pedidos' },
-        { status: 401 }
-      );
-    }
-
-    const actor = await resolveOrCreateUser({ thirdwebAddress: actorAddress });
-    if (actor.role !== 'team' && actor.role !== 'admin') {
-      return NextResponse.json(
-        { status: 'error', message: 'Apenas colaboradores podem atualizar ordens de serviço' },
-        { status: 403 }
-      );
-    }
 
     if (!body.id || !body.patch) {
       return NextResponse.json({ status: 'error', message: 'id e patch são obrigatórios' }, { status: 400 });

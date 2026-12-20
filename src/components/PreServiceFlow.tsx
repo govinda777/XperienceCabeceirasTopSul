@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { ConnectButton, useActiveAccount, useProfiles } from 'thirdweb/react';
 import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
-import { type ClientSessionInfo, fetchSessionRole } from '@/lib/auth';
+import { type ClientSessionInfo, syncAuthenticatedSession } from '@/lib/auth';
 import {
   getStoredAttribution,
   trackFunnelEvent,
@@ -141,14 +141,14 @@ export function PreServiceFlow() {
   useEffect(() => {
     let active = true;
     async function syncSession() {
-      if (activeAccount?.address) {
-          const resolved = await fetchSessionRole(
-            activeAccount.address,
-            userDisplayName || undefined,
-            undefined,
-            userEmail || undefined
-          );
-          if (active) {
+      if (activeAccount) {
+        const resolved = await syncAuthenticatedSession(
+          activeAccount,
+          userDisplayName || undefined,
+          undefined,
+          userEmail || undefined
+        );
+        if (active) {
             setSession(resolved);
             if (resolved) {
               trackFunnelEvent('begin_checkout', 'pre-orcamento');
@@ -170,7 +170,7 @@ export function PreServiceFlow() {
     return () => {
       active = false;
     };
-  }, [activeAccount?.address, userDisplayName, userEmail]);
+  }, [activeAccount, userDisplayName, userEmail]);
 
   const selectedFabricObj = FABRICS.find((f) => f.name === fabric) || FABRICS[0];
   const selectedColorObj = COLORS.find((c) => c.name === color) || COLORS[0];
@@ -198,10 +198,9 @@ export function PreServiceFlow() {
 
       const res = await fetch('/api/leads', {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          customerId: session?.id,
-          thirdwebAddress: session?.address,
           customerName: userDisplayName || session?.name || 'Cliente Top Sul',
           profile: profileMap[profile],
           productSummary: `${materialLine}${wantCurtainCombo ? ' + Combo Quarto Pronto' : ''}`,

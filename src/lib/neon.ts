@@ -134,8 +134,7 @@ function mapUserRow(row: DbUserRow, forcedRole?: UserRole): AppUser {
 
 function isTeamAddress(address: string): boolean {
   const normalized = address.trim().toLowerCase();
-  if (normalized === 'demo-colaborador') return true;
-  const rawList = process.env.TEAM_ADDRESSES || process.env.NEXT_PUBLIC_TEAM_ADDRESSES || '';
+  const rawList = process.env.TEAM_ADDRESSES || '';
   const allowlist = rawList
     .split(',')
     .map((s) => s.trim().toLowerCase())

@@ -11,6 +11,7 @@ import {
   useProfiles,
 } from 'thirdweb/react';
 import { Logo } from '@/components/Logo';
+import { logoutSession } from '@/lib/auth';
 import { isThirdwebConfigured, thirdwebClient, thirdwebWallets } from '@/lib/thirdweb';
 
 function getDisplayName(
@@ -103,6 +104,7 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => {
+                  void logoutSession();
                   if (activeWallet) disconnect(activeWallet);
                 }}
                 className="hidden items-center gap-1.5 rounded-full border border-areia-borda bg-white px-3.5 py-2 text-xs font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 sm:inline-flex"
@@ -170,6 +172,7 @@ export function Header() {
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
+                  void logoutSession();
                   if (activeWallet) disconnect(activeWallet);
                 }}
                 className="flex w-full items-center gap-2 rounded-xl border border-areia-borda bg-white px-3.5 py-2.5 text-sm font-semibold text-grafite-suave transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
