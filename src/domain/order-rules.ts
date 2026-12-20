@@ -1,4 +1,12 @@
-import type { KanbanOrder, KanbanStage, RegionZone, SchedulePeriod } from '@/types/order';
+import {
+  FABRICATION_SUBSTAGES,
+  type FabricationChecklist,
+  type FabricationSubstage,
+  type KanbanOrder,
+  type KanbanStage,
+  type RegionZone,
+  type SchedulePeriod,
+} from '@/types/order';
 
 export const PERIOD_ORDER: Record<SchedulePeriod, number> = {
   manha: 1,
@@ -85,6 +93,69 @@ export function groupLogisticsRoutes(orders: KanbanOrder[]): RouteGroup[] {
     .sort((a, b) => a.date.localeCompare(b.date) || a.regionZone.localeCompare(b.regionZone));
 }
 
+/**
+ * Normaliza o checklist de subtarefas de fabricação garantindo todas as 4 chaves booleanas.
+ */
+export function normalizeFabricationChecklist(
+  checklist?: FabricationChecklist | null,
+  fabricationCompleted?: boolean
+): Record<FabricationSubstage, boolean> {
+  const hasExplicitEntries = Boolean(checklist && Object.keys(checklist).length > 0);
+  const fallbackAllDone = Boolean(fabricationCompleted && !hasExplicitEntries);
+
+  return {
+    corte_marcenaria: checklist?.corte_marcenaria ?? fallbackAllDone,
+    estofamento: checklist?.estofamento ?? fallbackAllDone,
+    acabamento: checklist?.acabamento ?? fallbackAllDone,
+    checklist_qualidade: checklist?.checklist_qualidade ?? fallbackAllDone,
+  };
+}
+
+/**
+ * Retorna true quando todas as subtarefas de fabricação estão concluídas.
+ */
+export function isFabricationChecklistComplete(
+  checklist?: FabricationChecklist | null,
+  fabricationCompleted?: boolean
+): boolean {
+  const normalized = normalizeFabricationChecklist(checklist, fabricationCompleted);
+  return FABRICATION_SUBSTAGES.every((sub) => normalized[sub.id]);
+}
+
+/**
+ * Retorna a primeira subtarefa de fabricação ainda pendente (ou a última se todas estiverem concluídas).
+ */
+export function getNextPendingSubstage(
+  checklist?: FabricationChecklist | null
+): FabricationSubstage {
+  const normalized = normalizeFabricationChecklist(checklist);
+  const pending = FABRICATION_SUBSTAGES.find((sub) => !normalized[sub.id]);
+  return pending ? pending.id : 'checklist_qualidade';
+}
+
+/**
+ * Normaliza o patch de checklist de fabricação, derivando `fabricationCompleted` e `fabricationSubstage` quando omitidos.
+ */
+export function resolveFabricationPatch<
+  T extends Partial<
+    Pick<KanbanOrder, 'fabricationChecklist' | 'fabricationCompleted' | 'fabricationSubstage'>
+  >,
+>(current: Pick<KanbanOrder, 'fabricationChecklist'>, patch: T): T {
+  if (!patch.fabricationChecklist) return patch;
+
+  const checklist = normalizeFabricationChecklist({
+    ...current.fabricationChecklist,
+    ...patch.fabricationChecklist,
+  });
+
+  return {
+    ...patch,
+    fabricationChecklist: checklist,
+    fabricationCompleted: patch.fabricationCompleted ?? isFabricationChecklistComplete(checklist),
+    fabricationSubstage: patch.fabricationSubstage ?? getNextPendingSubstage(checklist),
+  };
+}
+
 export class OrderTransitionError extends Error {
   constructor(message: string) {
     super(message);
@@ -96,16 +167,29 @@ export class OrderTransitionError extends Error {
  * Retorna o motivo de bloqueio caso a transição de etapa não cumpra as regras de negócio.
  */
 export function getTransitionBlockReason(
-  current: Pick<KanbanOrder, 'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted'>,
+  current: Pick<
+    KanbanOrder,
+    'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted' | 'fabricationChecklist'
+  >,
   nextPatch: Partial<
-    Pick<KanbanOrder, 'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted'>
+    Pick<
+      KanbanOrder,
+      'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted' | 'fabricationChecklist'
+    >
   >
 ): string | null {
   const nextStage = nextPatch.stage ?? current.stage;
   const effectivePaymentStatus = nextPatch.paymentStatus ?? current.paymentStatus;
   const effectivePaymentCode = (nextPatch.paymentCode ?? current.paymentCode ?? '').trim();
   const effectiveFabCompleted =
-    nextPatch.fabricationCompleted ?? Boolean(current.fabricationCompleted);
+    nextPatch.fabricationCompleted ??
+    (nextPatch.fabricationChecklist
+      ? isFabricationChecklistComplete(nextPatch.fabricationChecklist)
+      : Boolean(
+          current.fabricationCompleted ||
+            (current.fabricationChecklist &&
+              isFabricationChecklistComplete(current.fabricationChecklist))
+        ));
 
   if (current.stage === 'orcamento_aprovado' && nextStage === 'fabricacao') {
     const hasValidPayment =
@@ -134,9 +218,15 @@ export function getTransitionBlockReason(
  * Lança OrderTransitionError caso a transição viole as regras de negócio da produção.
  */
 export function validateStageTransition(
-  current: Pick<KanbanOrder, 'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted'>,
+  current: Pick<
+    KanbanOrder,
+    'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted' | 'fabricationChecklist'
+  >,
   nextPatch: Partial<
-    Pick<KanbanOrder, 'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted'>
+    Pick<
+      KanbanOrder,
+      'stage' | 'paymentStatus' | 'paymentCode' | 'fabricationCompleted' | 'fabricationChecklist'
+    >
   >
 ): void {
   const reason = getTransitionBlockReason(current, nextPatch);

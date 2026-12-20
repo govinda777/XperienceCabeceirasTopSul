@@ -25,6 +25,7 @@ interface DbOrderRow {
   stage: KanbanOrder['stage'];
   fabrication_substage: KanbanOrder['fabricationSubstage'] | null;
   fabrication_completed: boolean;
+  fabrication_checklist: KanbanOrder['fabricationChecklist'] | null;
   product_summary: string;
   bed_size: string;
   fabric_choice: string;
@@ -57,6 +58,10 @@ function mapRowToOrder(row: DbOrderRow, items?: OrderItemSnapshot[]): KanbanOrde
     stage: row.stage,
     fabricationSubstage: row.fabrication_substage || undefined,
     fabricationCompleted: Boolean(row.fabrication_completed),
+    fabricationChecklist:
+      row.fabrication_checklist && typeof row.fabrication_checklist === 'object'
+        ? row.fabrication_checklist
+        : undefined,
     productSummary: row.product_summary,
     bedSize: row.bed_size,
     fabricChoice: row.fabric_choice,
@@ -296,6 +301,7 @@ export async function listOrdersForRole(params: {
     const rows = (await sql`
       SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
              customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+             fabrication_checklist,
              product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
              address_complement, neighborhood, city, state, zip_code, region_zone,
              scheduled_date, scheduled_period
@@ -312,6 +318,7 @@ export async function listOrdersForRole(params: {
   const rows = (await sql`
     SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
            customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+           fabrication_checklist,
            product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
            address_complement, neighborhood, city, state, zip_code, region_zone,
            scheduled_date, scheduled_period, notes
@@ -502,6 +509,7 @@ export async function getOrderById(id: string): Promise<KanbanOrder | null> {
   const rows = (await sql`
     SELECT id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
            customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+           fabrication_checklist,
            product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
            address_complement, neighborhood, city, state, zip_code, region_zone,
            scheduled_date, scheduled_period, notes
@@ -521,6 +529,7 @@ export async function updateOrderRecord(
       | 'stage'
       | 'fabricationSubstage'
       | 'fabricationCompleted'
+      | 'fabricationChecklist'
       | 'recordType'
       | 'paymentStatus'
       | 'paymentCode'
@@ -548,6 +557,7 @@ export async function updateOrderRecord(
       stage = COALESCE(${patch.stage ?? null}, stage),
       fabrication_substage = COALESCE(${patch.fabricationSubstage ?? null}, fabrication_substage),
       fabrication_completed = COALESCE(${patch.fabricationCompleted ?? null}, fabrication_completed),
+      fabrication_checklist = COALESCE(${patch.fabricationChecklist ? JSON.stringify(patch.fabricationChecklist) : null}::jsonb, fabrication_checklist),
       record_type = COALESCE(${patch.recordType ?? null}, record_type),
       payment_status = COALESCE(${patch.paymentStatus ?? null}, payment_status),
       payment_code = COALESCE(${patch.paymentCode ?? null}, payment_code),
@@ -566,6 +576,7 @@ export async function updateOrderRecord(
     WHERE id = ${id}::uuid
     RETURNING id, customer_id, assigned_to, converted_at, record_type, payment_status, payment_code,
               customer_name, phone, profile, stage, fabrication_substage, fabrication_completed,
+              fabrication_checklist,
               product_summary, bed_size, fabric_choice, has_outlets, address_street, address_number,
               address_complement, neighborhood, city, state, zip_code, region_zone,
               scheduled_date, scheduled_period, notes

@@ -5,7 +5,11 @@ import {
   updateOrderRecord,
 } from '@/lib/neon';
 import { requireSession } from '@/lib/session';
-import { OrderTransitionError, validateStageTransition } from '@/domain/order-rules';
+import {
+  OrderTransitionError,
+  resolveFabricationPatch,
+  validateStageTransition,
+} from '@/domain/order-rules';
 import type { KanbanOrder } from '@/types/order';
 
 export async function GET(request: Request) {
@@ -52,6 +56,7 @@ export async function PATCH(request: Request) {
           | 'stage'
           | 'fabricationSubstage'
           | 'fabricationCompleted'
+          | 'fabricationChecklist'
           | 'recordType'
           | 'paymentStatus'
           | 'paymentCode'
@@ -78,11 +83,13 @@ export async function PATCH(request: Request) {
     if (!current) {
       return NextResponse.json({ status: 'error', message: 'Registro não encontrado' }, { status: 404 });
     }
-    validateStageTransition(current, body.patch);
+
+    const normalizedPatch = resolveFabricationPatch(current, body.patch);
+    validateStageTransition(current, normalizedPatch);
 
     const updated = await updateOrderRecord(body.id, {
-      ...body.patch,
-      assignedTo: body.patch.assignedTo || actor.id,
+      ...normalizedPatch,
+      assignedTo: normalizedPatch.assignedTo || actor.id,
     });
     if (!updated) {
       return NextResponse.json({ status: 'error', message: 'Registro não encontrado' }, { status: 404 });

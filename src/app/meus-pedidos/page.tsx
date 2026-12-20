@@ -13,6 +13,8 @@ import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
+  Circle,
+  Clock,
   Lock,
   LogOut,
   Package,
@@ -28,7 +30,10 @@ import {
   PAYMENT_STATUS_LABELS,
   type KanbanOrder,
 } from '@/types/order';
-import { formatScheduleDisplay } from '@/domain/order-rules';
+import {
+  formatScheduleDisplay,
+  normalizeFabricationChecklist,
+} from '@/domain/order-rules';
 import { cn } from '@/lib/utils';
 
 export default function MyOrdersPage() {
@@ -259,31 +264,97 @@ export default function MyOrdersPage() {
 
                     <div className="mt-5 grid gap-3 sm:grid-cols-4">
                       {publicStages.map((stage, idx) => {
-                        const completed = idx <= currentIdx;
+                        const isCompleted =
+                          idx < currentIdx ||
+                          (stage.id === 'concluido' && order.stage === 'concluido');
+                        const isInProgress =
+                          idx === currentIdx && stage.id !== 'concluido';
+
                         return (
                           <div
                             key={stage.id}
                             className={cn(
                               'rounded-2xl border p-3 text-xs',
-                              completed
+                              isCompleted
                                 ? 'border-esmeralda bg-esmeralda-claro/40 text-grafite-noturno'
+                                : isInProgress
+                                ? 'border-amber-500/70 bg-amber-50/70 text-grafite-noturno'
                                 : 'border-areia-borda bg-areia-linho/40 text-grafite-suave'
                             )}
                           >
-                            <div className="flex items-center gap-1.5 font-semibold">
-                              <CheckCircle2
-                                className={cn(
-                                  'h-4 w-4',
-                                  completed ? 'text-esmeralda' : 'text-areia-borda'
+                            <div className="flex items-center justify-between gap-2 font-semibold">
+                              <div className="flex items-center gap-1.5">
+                                {isCompleted ? (
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 text-esmeralda" />
+                                ) : isInProgress ? (
+                                  <Clock className="h-4 w-4 shrink-0 text-amber-600" />
+                                ) : (
+                                  <Circle className="h-4 w-4 shrink-0 text-areia-borda" />
                                 )}
-                              />
-                              <span>{stage.label}</span>
+                                <span>{stage.label}</span>
+                              </div>
+                              {isInProgress && (
+                                <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  Em andamento
+                                </span>
+                              )}
                             </div>
-                            {stage.id === 'fabricacao' && order.stage === 'fabricacao' && substageLabel && (
-                              <p className="mt-1.5 text-[11px] font-medium text-esmeralda">
-                                Etapa atual: {substageLabel}
-                              </p>
-                            )}
+
+                            {stage.id === 'fabricacao' && order.stage === 'fabricacao' && (() => {
+                              const checklist = normalizeFabricationChecklist(
+                                order.fabricationChecklist,
+                                order.fabricationCompleted
+                              );
+                              const doneCount = FABRICATION_SUBSTAGES.filter(
+                                (sub) => checklist[sub.id]
+                              ).length;
+                              const activeSubstageId = order.fabricationSubstage;
+
+                              return (
+                                <div className="mt-2.5 space-y-1.5 border-t border-amber-200/80 pt-2">
+                                  <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-900">
+                                    Checklist de fabricação ({doneCount}/{FABRICATION_SUBSTAGES.length})
+                                  </p>
+                                  <ul className="space-y-1">
+                                    {FABRICATION_SUBSTAGES.map((sub) => {
+                                      const subDone = checklist[sub.id];
+                                      const subInProgress =
+                                        !subDone && activeSubstageId === sub.id;
+                                      return (
+                                        <li
+                                          key={sub.id}
+                                          className={cn(
+                                            'flex items-center gap-1.5 text-[11px]',
+                                            subDone
+                                              ? 'font-medium text-esmeralda'
+                                              : subInProgress
+                                              ? 'font-semibold text-amber-900'
+                                              : 'text-grafite-suave'
+                                          )}
+                                        >
+                                          {subDone ? (
+                                            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-esmeralda" />
+                                          ) : subInProgress ? (
+                                            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                                          ) : (
+                                            <Circle className="h-3.5 w-3.5 shrink-0 text-areia-borda" />
+                                          )}
+                                          <span className={cn(subDone && 'line-through opacity-80')}>
+                                            {sub.label}
+                                          </span>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                  {substageLabel && (
+                                    <p className="pt-0.5 text-[10px] font-medium text-amber-800">
+                                      Etapa atual: {substageLabel}
+                                    </p>
+                                  )}
+                                </div>
+                              );
+                            })()}
+
                             {stage.id === 'logistica_instalacao' &&
                               (order.scheduledDate || order.stage === 'logistica_instalacao') && (
                                 <p className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-madeira">

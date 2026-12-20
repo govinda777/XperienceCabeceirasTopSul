@@ -15,6 +15,8 @@ export type FabricationSubstage =
   | 'acabamento'
   | 'checklist_qualidade';
 
+export type FabricationChecklist = Partial<Record<FabricationSubstage, boolean>>;
+
 export type RegionZone =
   | 'Zona Sul'
   | 'Zona Oeste'
@@ -53,6 +55,7 @@ export interface KanbanOrder {
   stage: KanbanStage;
   fabricationSubstage?: FabricationSubstage;
   fabricationCompleted?: boolean;
+  fabricationChecklist?: FabricationChecklist;
   productSummary: string;
   bedSize: string;
   fabricChoice: string;

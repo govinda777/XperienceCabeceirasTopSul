@@ -1,5 +1,14 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { formatScheduleDisplay, groupLogisticsRoutes } from '@/domain/order-rules';
+import {
+  formatScheduleDisplay,
+  getNextPendingSubstage,
+  groupLogisticsRoutes,
+  isFabricationChecklistComplete,
+  normalizeFabricationChecklist,
+} from '@/domain/order-rules';
+import { signSessionToken } from '@/lib/session';
 import type { KanbanOrder } from '@/types/order';
 
 test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () => {
@@ -283,7 +292,26 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       expect(order.paymentCode).toBe('PIX-SINAL-123');
     });
 
-    await test.step('Quando tenta ir para Logística sem concluir a Subetapa da Fábrica, Então bloqueia com HTTP 400 e libera ao concluir', async () => {
+    await test.step('Quando tenta ir para Logística com checklist parcial, Então bloqueia com HTTP 400 e libera ao concluir todas as subtarefas', async () => {
+      const partialChecklistRes = await request.patch('/api/orders', {
+        data: {
+          id: createdLeadId,
+          actorAddress: 'demo-colaborador',
+          patch: {
+            fabricationChecklist: {
+              corte_marcenaria: true,
+              estofamento: true,
+            },
+          },
+        },
+      });
+      expect(partialChecklistRes.status()).toBe(200);
+      const { order: partialOrder } = await partialChecklistRes.json();
+      expect(partialOrder.fabricationCompleted).toBe(false);
+      expect(partialOrder.fabricationSubstage).toBe('acabamento');
+      expect(partialOrder.fabricationChecklist?.corte_marcenaria).toBe(true);
+      expect(partialOrder.fabricationChecklist?.estofamento).toBe(true);
+
       const blockedLog = await request.patch('/api/orders', {
         data: {
           id: createdLeadId,
@@ -298,7 +326,10 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
           id: createdLeadId,
           actorAddress: 'demo-colaborador',
           patch: {
-            fabricationCompleted: true,
+            fabricationChecklist: {
+              acabamento: true,
+              checklist_qualidade: true,
+            },
             stage: 'logistica_instalacao',
           },
         },
@@ -307,6 +338,7 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
       const { order } = await allowedLog.json();
       expect(order.stage).toBe('logistica_instalacao');
       expect(order.fabricationCompleted).toBe(true);
+      expect(order.fabricationChecklist?.checklist_qualidade).toBe(true);
     });
 
     await test.step('Quando tenta concluir o pedido ainda como Sinal pago, Então bloqueia com HTTP 400 e libera ao marcar como Quitado', async () => {
@@ -628,6 +660,133 @@ test.describe('BDD — Integração Sanity CMS & Neon Postgres (ADR-0001)', () =
         '28/12/2026 · Tarde (13h–17h)'
       );
       expect(formatScheduleDisplay(undefined, undefined)).toBe('Agendamento em definição');
+    });
+  });
+
+  test('Jornada 10: Pedido Em Fabricação exibe estado em andamento e checklist de subtarefas concluídas ou pendentes', async ({
+    request,
+  }) => {
+    const envPath = path.join(process.cwd(), '.env.local');
+    if (fs.existsSync(envPath) && !process.env.AUTH_JWT_SECRET) {
+      const secretLine = fs
+        .readFileSync(envPath, 'utf8')
+        .split(/\r?\n/)
+        .find((l) => l.startsWith('AUTH_JWT_SECRET='));
+      if (secretLine) {
+        process.env.AUTH_JWT_SECRET = secretLine
+          .slice('AUTH_JWT_SECRET='.length)
+          .trim()
+          .replace(/^['"]|['"]$/g, '');
+      }
+    }
+
+    let orderId = '';
+    const customerToken = await signSessionToken({
+      address: 'demo-customer-2',
+      userId: 'demo-customer-2',
+    });
+    const teamToken = await signSessionToken({
+      address: 'demo-colaborador',
+      userId: 'demo-colaborador',
+    });
+
+    await test.step('Dado um pedido de demo-customer-2 em Em Fabricação com 2 de 4 subtarefas concluídas', async () => {
+      const createRes = await request.post('/api/leads', {
+        headers: { Authorization: `Bearer ${customerToken}` },
+        data: {
+          customerName: 'Cliente Checklist BDD',
+          neighborhood: 'Pinheiros',
+          regionZone: 'Zona Oeste',
+          productSummary: 'Start / Padrão + Combo Quarto Pronto',
+          bedSize: 'Queen (158 cm)',
+          fabricChoice: 'Linho Rústico — Off-White',
+          hasOutlets: true,
+        },
+      });
+      expect(createRes.status()).toBe(201);
+      const { lead } = await createRes.json();
+      orderId = lead._id;
+
+      const patchRes = await request.patch('/api/orders', {
+        headers: { Authorization: `Bearer ${teamToken}` },
+        data: {
+          id: orderId,
+          patch: {
+            recordType: 'order',
+            stage: 'fabricacao',
+            paymentStatus: 'partial',
+            paymentCode: 'PIX-FAB-10',
+            fabricationChecklist: {
+              corte_marcenaria: true,
+              estofamento: true,
+              acabamento: false,
+              checklist_qualidade: false,
+            },
+          },
+        },
+      });
+      expect(patchRes.status()).toBe(200);
+    });
+
+    await test.step('Quando o cliente consulta seus pedidos, Então vê o pedido em andamento com checklist parcial (2/4)', async () => {
+      const res = await request.get('/api/orders', {
+        headers: { Authorization: `Bearer ${customerToken}` },
+      });
+      expect(res.status()).toBe(200);
+      const { orders } = (await res.json()) as { orders: KanbanOrder[] };
+      const target = orders.find((o) => o._id === orderId);
+      expect(target).toBeTruthy();
+      expect(target!.stage).toBe('fabricacao');
+      expect(target!.fabricationCompleted).toBe(false);
+      expect(target!.fabricationSubstage).toBe('acabamento');
+
+      const checklist = normalizeFabricationChecklist(
+        target!.fabricationChecklist,
+        target!.fabricationCompleted
+      );
+      expect(checklist).toEqual({
+        corte_marcenaria: true,
+        estofamento: true,
+        acabamento: false,
+        checklist_qualidade: false,
+      });
+      expect(isFabricationChecklistComplete(checklist)).toBe(false);
+      expect(getNextPendingSubstage(checklist)).toBe('acabamento');
+    });
+
+    await test.step('Quando a equipe tenta avançar com checklist incompleto bloqueia (400) e libera ao concluir todas as subtarefas', async () => {
+      const blockedRes = await request.patch('/api/orders', {
+        headers: { Authorization: `Bearer ${teamToken}` },
+        data: {
+          id: orderId,
+          patch: { stage: 'logistica_instalacao' },
+        },
+      });
+      expect(blockedRes.status()).toBe(400);
+
+      const allowedRes = await request.patch('/api/orders', {
+        headers: { Authorization: `Bearer ${teamToken}` },
+        data: {
+          id: orderId,
+          patch: {
+            fabricationChecklist: {
+              acabamento: true,
+              checklist_qualidade: true,
+            },
+            stage: 'logistica_instalacao',
+          },
+        },
+      });
+      expect(allowedRes.status()).toBe(200);
+      const { order } = await allowedRes.json();
+      expect(order.stage).toBe('logistica_instalacao');
+      expect(order.fabricationCompleted).toBe(true);
+      expect(order.fabricationChecklist).toEqual({
+        corte_marcenaria: true,
+        estofamento: true,
+        acabamento: true,
+        checklist_qualidade: true,
+      });
     });
   });
 

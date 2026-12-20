@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS orders (
     fabrication_substage IN ('corte_marcenaria', 'estofamento', 'acabamento', 'checklist_qualidade')
   ),
   fabrication_completed BOOLEAN NOT NULL DEFAULT FALSE,
+  fabrication_checklist JSONB NOT NULL DEFAULT '{}'::jsonb,
   product_summary TEXT NOT NULL,
   bed_size TEXT NOT NULL,
   fabric_choice TEXT NOT NULL,

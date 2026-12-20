@@ -26,8 +26,11 @@ import {
 } from '@/types/order';
 import { cn } from '@/lib/utils';
 import {
+  getNextPendingSubstage,
   getTransitionBlockReason,
   groupLogisticsRoutes,
+  isFabricationChecklistComplete,
+  normalizeFabricationChecklist,
   PERIOD_ORDER,
 } from '@/domain/order-rules';
 
@@ -151,22 +154,38 @@ export function KanbanBoard({
     }
   }
 
-  function updateSubstage(orderId: string, substage: FabricationSubstage) {
-    setOrders((prev) =>
-      prev.map((order) =>
-        order._id === orderId ? { ...order, fabricationSubstage: substage } : order
-      )
+  function toggleFabricationSubtask(
+    orderId: string,
+    substage: FabricationSubstage,
+    checked: boolean
+  ) {
+    const current = orders.find((o) => o._id === orderId);
+    if (!current) return;
+    const nextChecklist = normalizeFabricationChecklist(
+      { ...current.fabricationChecklist, [substage]: checked },
+      current.fabricationCompleted
     );
-    void persistPatch(orderId, { fabricationSubstage: substage });
-  }
+    nextChecklist[substage] = checked;
+    const nextCompleted = isFabricationChecklistComplete(nextChecklist);
+    const nextSubstage = getNextPendingSubstage(nextChecklist);
 
-  function updateFabricationCompleted(orderId: string, fabricationCompleted: boolean) {
     setOrders((prev) =>
       prev.map((order) =>
-        order._id === orderId ? { ...order, fabricationCompleted } : order
+        order._id === orderId
+          ? {
+              ...order,
+              fabricationChecklist: nextChecklist,
+              fabricationCompleted: nextCompleted,
+              fabricationSubstage: nextSubstage,
+            }
+          : order
       )
     );
-    void persistPatch(orderId, { fabricationCompleted });
+    void persistPatch(orderId, {
+      fabricationChecklist: nextChecklist,
+      fabricationCompleted: nextCompleted,
+      fabricationSubstage: nextSubstage,
+    });
   }
 
   function updatePaymentStatus(orderId: string, paymentStatus: PaymentStatus) {
@@ -504,38 +523,61 @@ export function KanbanBoard({
                       />
                     </div>
 
-                    {order.stage === 'fabricacao' && (
-                      <div className="mt-2.5 space-y-2 border-t border-areia-borda pt-2">
-                        <label className="flex items-center gap-1 text-[10px] font-semibold uppercase text-madeira">
-                          <Wrench className="h-3 w-3" />
-                          Subetapa da Fábrica
-                        </label>
-                        <select
-                          value={order.fabricationSubstage || 'corte_marcenaria'}
-                          onChange={(e) =>
-                            updateSubstage(order._id, e.target.value as FabricationSubstage)
-                          }
-                          className="w-full rounded-lg border border-areia-borda bg-areia-linho/50 px-2 py-1 text-[11px] outline-none"
-                        >
-                          {FABRICATION_SUBSTAGES.map((sub) => (
-                            <option key={sub.id} value={sub.id}>
-                              {sub.label}
-                            </option>
-                          ))}
-                        </select>
-                        <label className="flex cursor-pointer items-center gap-2 text-[10px] font-medium text-grafite-noturno">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(order.fabricationCompleted)}
-                            onChange={(e) =>
-                              updateFabricationCompleted(order._id, e.target.checked)
-                            }
-                            className="h-3.5 w-3.5 rounded border-areia-borda text-esmeralda focus:ring-esmeralda"
-                          />
-                          <span>Subetapa da Fábrica concluída</span>
-                        </label>
-                      </div>
-                    )}
+                    {order.stage === 'fabricacao' && (() => {
+                      const checklist = normalizeFabricationChecklist(
+                        order.fabricationChecklist,
+                        order.fabricationCompleted
+                      );
+                      const doneCount = FABRICATION_SUBSTAGES.filter(
+                        (sub) => checklist[sub.id]
+                      ).length;
+
+                      return (
+                        <div className="mt-2.5 space-y-1.5 border-t border-areia-borda pt-2">
+                          <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-1 text-[10px] font-semibold uppercase text-madeira">
+                              <Wrench className="h-3 w-3" />
+                              Subtarefas da Fábrica
+                            </span>
+                            <span className="rounded-full bg-areia-linho px-1.5 py-0.5 text-[10px] font-semibold text-grafite-suave">
+                              {doneCount}/{FABRICATION_SUBSTAGES.length}
+                            </span>
+                          </div>
+                          <div className="space-y-1">
+                            {FABRICATION_SUBSTAGES.map((sub) => {
+                              const isChecked = checklist[sub.id];
+                              return (
+                                <label
+                                  key={sub.id}
+                                  className={cn(
+                                    'flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-1 text-[11px] transition-colors',
+                                    isChecked
+                                      ? 'border-esmeralda/40 bg-esmeralda-claro/40 text-esmeralda'
+                                      : 'border-areia-borda bg-areia-linho/40 text-grafite-noturno hover:bg-areia-linho'
+                                  )}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={isChecked}
+                                    onChange={(e) =>
+                                      toggleFabricationSubtask(
+                                        order._id,
+                                        sub.id,
+                                        e.target.checked
+                                      )
+                                    }
+                                    className="h-3.5 w-3.5 rounded border-areia-borda text-esmeralda focus:ring-esmeralda"
+                                  />
+                                  <span className={cn(isChecked && 'line-through opacity-80')}>
+                                    {sub.label}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {order.stage === 'logistica_instalacao' && (
                       <div className="mt-2.5 space-y-1.5 border-t border-areia-borda pt-2">
