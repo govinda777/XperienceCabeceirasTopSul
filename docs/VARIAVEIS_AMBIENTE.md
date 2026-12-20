@@ -26,10 +26,10 @@ No Next.js, existe uma divisão rígida:
 | **`NEXT_PUBLIC_SANITY_API_VERSION`** | Pública | Sim | `.env.local` + Vercel | Versão da API GROQ do Sanity (ex.: `2026-12-01`). |
 | **`SANITY_API_TOKEN`** | Privada (Server) | **Não** | `.env.local` + Vercel | Token de escrita/leitura autenticada do Sanity (usado em scripts/webhooks server-side). |
 | **`NEXT_PUBLIC_THIRDWEB_CLIENT_ID`** | Pública | Sim | `.env.local` + Vercel + GH Pages | Client ID público da **thirdweb** (`thirdweb.com/dashboard/settings/api-keys`). Protegido por **Allowed Domains** (`localhost:3000`, `govinda777.github.io`, `www.cabeceirastopsul.com.br`). |
+| **`AUTH_JWT_SECRET`** | Privada (Server) | **Não** | `.env.local` + Worker Secret (`npm run cf:secrets:sync`) | Segredo HMAC-SHA256 (≥ 32 chars) usado para assinar/validar o cookie `HttpOnly` `cts_session` (ADR-0008). |
 | **`NEXT_PUBLIC_RPC_URL`** | Pública | Sim (opcional) | `.env.local` + Vercel + GH Variable | Endpoint HTTPS dedicado da **QuickNode** (ADR-0002). Protegido por **Referrer Whitelist** no painel da QuickNode. |
 | **`NEXT_PUBLIC_CHAIN_ID`** | Pública | Sim | `.env.local` + Vercel | ID da rede usada no `thirdwebChain` (ex.: `8453` para Base Mainnet). |
-| **`TEAM_ADDRESSES`** | Privada (Server) | **Não** | `.env.local` + Vercel | Lista separada por vírgula de endereços `0x...` autorizados como colaboradores (`team`) no servidor. |
-| **`NEXT_PUBLIC_TEAM_ADDRESSES`** | Pública | Sim | `.env.local` + Vercel | Fallback client-side da lista de colaboradores (apenas endereços públicos; não dá acesso sem sessão thirdweb). |
+| **`TEAM_ADDRESSES`** | Privada (Server) | **Não** | `.env.local` + Worker Secret | Lista separada por vírgula de endereços `0x...` autorizados como colaboradores (`team`) no servidor. *(Substitui `NEXT_PUBLIC_TEAM_ADDRESSES`, removida na ADR-0008).* |
 | **`NEXT_PUBLIC_WHATSAPP_NUMBER`** | Pública | Sim | `.env.local` + Vercel | Número comercial do WhatsApp com DDI + DDD (ex.: `5511982038927`). |
 | **`PUBLIC_APP_URL`** | CLI / Infra | **Não** | `.env.local` | URL base monitorada pelo script do UptimeRobot (ex.: `https://www.cabeceirastopsul.com.br`). |
 | **`UPTIMEROBOT_API_KEY`** | Privada (CLI) | **Não** | `.env.local` | *Main API Key* do **UptimeRobot** (`dashboard.uptimerobot.com/integrations`), usada por `npm run monitor:sync`. |

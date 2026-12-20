@@ -21,6 +21,8 @@
     "test:report": "playwright show-report",
     "monitor:dry": "node scripts/monitoring/sync-uptimerobot.mjs --dry-run",
     "monitor:sync": "node scripts/monitoring/sync-uptimerobot.mjs --apply",
+    "cf:secrets:dry": "node scripts/cf/sync-worker-secrets.mjs --dry-run",
+    "cf:secrets:sync": "node scripts/cf/sync-worker-secrets.mjs --apply",
     "cf:build": "opennextjs-cloudflare build",
     "cf:deploy": "opennextjs-cloudflare deploy"
   },
