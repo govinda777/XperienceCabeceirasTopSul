@@ -1,6 +1,6 @@
 # Guia Completo de Variáveis de Ambiente (`.env.local`) e Segurança
 
-> Documentos relacionados: [Setup & Infraestrutura](./SETUP.md) · [Controle de Acesso & Roles](./CONTROLE_ACESSO_E_ROLES.md) · [ADR-0001](./adr/0001-modelo-er-normalizado-rls-e-rbac.md)
+> Documentos relacionados: [Setup & Infraestrutura](./SETUP.md) · [Controle de Acesso & Roles](./CONTROLE_ACESSO_E_ROLES.md) · [Rotação de Chaves via CLI](./ROTACAO_DE_CHAVES.md) · [ADR-0001](./adr/0001-modelo-er-normalizado-rls-e-rbac.md)
 
 Este documento detalha **todas as variáveis de ambiente** usadas pelo projeto, como obtê-las, **o que fica exposto no navegador / GitHub Pages vs. o que é exclusivo do servidor**, e as boas práticas de conexão com o **Neon Postgres**.
 
