@@ -25,6 +25,9 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       canonical: settings.canonicalUrl,
     },
+    verification: {
+      google: 'Y3cO1FLjERtRvoFKZejbqLhsAVRK1KSsdmx58kSd_4w',
+    },
     openGraph: {
       title: settings.seoTitle,
       description: settings.seoDescription,
